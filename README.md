@@ -2,6 +2,10 @@
 
 Ayaka is a production-ready backend API template written in Go, following Clean (Hexagonal) Architecture. It gives you authentication, structured logging, migrations, validation, consistent error handling, tests, Docker and CI out of the box, so you can start writing business logic on day one.
 
+> **Versions** — this is **v2** (`main`). The original template is **v1.0.0**, kept on the
+> [`v1`](../../tree/v1) branch with its own README. v2 is not a drop-in upgrade: see
+> [CHANGELOG.md](CHANGELOG.md) and [Upgrading From the Previous Version](#upgrading-from-the-previous-version).
+
 ## Technical Specifications
 
 * **Language:** [Go](https://go.dev/) 1.25

@@ -1,0 +1,75 @@
+# Changelog
+
+All notable changes to this template are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
+[Semantic Versioning](https://semver.org/).
+
+| Version | Branch | Status |
+| :--- | :--- | :--- |
+| 2.x | `main` | Active |
+| 1.x | `v1` | Maintenance only (critical fixes) |
+
+## [2.0.0] - 2026-12-02
+
+A production-readiness overhaul. Most of the code changed; read
+[Upgrading From the Previous Version](README.md#upgrading-from-the-previous-version)
+before moving a v1 project.
+
+### Breaking changes
+- Configuration: durations use Go syntax (`15m`, `168h`); `JWT_ACCESS_SECRET` is required
+  (32+ characters outside development); `HTTP_PORT` is now `SERVER_PORT`;
+  `JWT_REFRESH_SECRET` and `JWT_REFRESH_EXPIRED` are replaced by `AUTH_REFRESH_TTL`.
+- Database: the schema is managed by SQL migrations (goose) instead of `AutoMigrate`.
+- Endpoints: `GET /api/v1/user/profile` is now `GET /api/v1/users/me`.
+- Refresh tokens are opaque and rotate on every refresh; clients must store the new one.
+- Login requires a verified email by default (`AUTH_REQUIRE_EMAIL_VERIFICATION`).
+- Code: `customerrors` is replaced by `apperror`; `logger.Log(...)` by
+  `logger.FromContext(ctx)`; `pkg/jwt` by `internal/adapter/token`.
+- CLI: the server command is `serve` (`svc` still works).
+
+### Added
+- Auth: register, login, refresh with rotation and reuse detection, logout,
+  logout from all devices, change password, forgot/reset password, email verification,
+  account lockout, `user create-admin` and `tokens prune` commands.
+- Kind-based application errors mapped to HTTP in one place.
+- Request-scoped structured logging (`slog`) with request and user IDs, access log,
+  panic recovery.
+- Security middleware: CORS allow-list, security headers, rate limiting, body limit.
+- Pagination model and paginated admin user list.
+- SQL migrations with `migrate up|down|status|create`, `serve --migrate`.
+- Liveness and readiness probes (`/livez`, `/readyz`; `/health` kept as an alias).
+- HTML email templates with async delivery and a `log` driver for development.
+- Swagger docs, Makefile, golangci-lint, air, Dependabot, CI with race tests,
+  vulnerability scan and Docker build.
+- Test suite for every layer; `TESTING.md`.
+
+### Changed
+- Services no longer depend on HTTP DTOs; adapters implement core ports.
+- Startup validates configuration and fails fast; the database connection is retried
+  and the pool is configurable.
+- Graceful shutdown also exits when the listener fails and waits for pending emails.
+- Docker image: static binary, non-root user, healthcheck; Compose waits for a healthy
+  database and runs migrations.
+
+### Fixed
+- Register route was not exposed.
+- Server port from the environment was ignored.
+- Panics could crash the server; unchecked type assertions in handlers.
+- Swagger UI did not load.
+- Errors raised by Fiber (404, 405) were reported as `SERVER_ERROR`.
+- Passwords longer than 72 bytes returned 500 instead of 422.
+
+## [1.0.0] - 2026-07-28
+
+The original template, kept on the `v1` branch.
+
+- Fiber + GORM + PostgreSQL with a layered (ports and adapters) structure.
+- JWT access and refresh token generation, role middleware.
+- Validator with database-aware rules (`unique`, `incolumn`) and password rules.
+- Structured JSON logging with file rotation, request IDs.
+- Health check endpoint, graceful shutdown.
+- Transaction manager, pagination types, audit log entity.
+- Docker, Docker Compose and GitHub Actions CI.
+
+[2.0.0]: ../../compare/v1.0.0...v2.0.0
+[1.0.0]: ../../tree/v1.0.0
