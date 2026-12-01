@@ -21,7 +21,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
 # ==========================================
 # STAGE 2: RUNTIME
 # ==========================================
-FROM alpine:3.22
+FROM alpine:3.24
 
 RUN apk add --no-cache ca-certificates tzdata wget \
     && addgroup -S ayaka && adduser -S -G ayaka -H ayaka
