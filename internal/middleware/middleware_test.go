@@ -169,3 +169,47 @@ func TestRateLimit(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, fiber.StatusTooManyRequests, resp.StatusCode)
 }
+
+// ============================================================ CORS / request id (API contract)
+
+func TestCORS_PreflightAllowsContractHeaders(t *testing.T) {
+	app := fiber.New()
+	app.Use(middleware.CORS([]string{"http://localhost:3000"}))
+	app.Get("/", ok)
+
+	req := testingutils.MakeJSONRequest(fiber.MethodOptions, "/", nil)
+	req.Header.Set(fiber.HeaderOrigin, "http://localhost:3000")
+	req.Header.Set(fiber.HeaderAccessControlRequestMethod, fiber.MethodPost)
+	req.Header.Set(fiber.HeaderAccessControlRequestHeaders, "authorization,content-type,accept-language,x-tenant-id,idempotency-key")
+	resp, err := app.Test(req)
+	require.NoError(t, err)
+
+	assert.Equal(t, fiber.StatusNoContent, resp.StatusCode)
+	assert.Equal(t, "http://localhost:3000", resp.Header.Get(fiber.HeaderAccessControlAllowOrigin))
+	allowed := resp.Header.Get(fiber.HeaderAccessControlAllowHeaders)
+	for _, h := range []string{"Authorization", "Content-Type", "Accept-Language", "X-Request-ID", "X-Tenant-ID", "Idempotency-Key"} {
+		assert.Contains(t, allowed, h)
+	}
+	assert.Contains(t, resp.Header.Get(fiber.HeaderAccessControlAllowMethods), "PATCH")
+}
+
+func TestErrorHandler_AddsRequestIDWhenMiddlewareDidNotRun(t *testing.T) {
+	// Simulates errors Fiber raises before routing (e.g. 413): no request-ID middleware.
+	app := fiber.New(fiber.Config{ErrorHandler: middleware.ErrorHandler})
+	app.Get("/", func(*fiber.Ctx) error { return fiber.ErrRequestEntityTooLarge })
+
+	req := testingutils.MakeJSONRequest(fiber.MethodGet, "/", nil)
+	req.Header.Del(fiber.HeaderXRequestID)
+	resp, err := app.Test(req)
+	require.NoError(t, err)
+
+	body := testingutils.DecodeResponse(t, resp)
+	assert.Equal(t, response.PayloadTooLarge.String(), body.Status)
+	assert.Regexp(t, `^REQ-`, body.RequestID)
+	assert.Equal(t, body.RequestID, resp.Header.Get(fiber.HeaderXRequestID))
+
+	// An incoming ID is reused so it can be traced across services.
+	resp, err = app.Test(testingutils.MakeJSONRequest(fiber.MethodGet, "/", nil, testingutils.WithRequestID("CLIENT-ID")))
+	require.NoError(t, err)
+	assert.Equal(t, "CLIENT-ID", testingutils.DecodeResponse(t, resp).RequestID)
+}

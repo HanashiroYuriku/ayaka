@@ -96,8 +96,9 @@ func (v *GoValidator) Validate(ctx context.Context, data any) error {
 		default:
 			format = true
 		}
-		if _, exists := fields[fe.Field()]; !exists {
-			fields[fe.Field()] = fe.Translate(v.trans)
+		key := fieldPath(fe)
+		if _, exists := fields[key]; !exists {
+			fields[key] = fe.Translate(v.trans)
 		}
 	}
 
@@ -255,4 +256,20 @@ func toProperCase(input string) string {
 		words[i] = string(rs)
 	}
 	return strings.Join(words, " ")
+}
+
+// fieldPath returns the request path of the failed field, using JSON names and
+// dots for nesting, as the API contract requires:
+//
+//	createOrderRequest.lines[0].quantity -> lines.0.quantity
+//	request.address.city                 -> address.city
+//	request.email                        -> email
+func fieldPath(fe validator.FieldError) string {
+	ns := fe.Namespace()
+	// Drop the top-level struct name (it is not part of the request body).
+	if _, rest, found := strings.Cut(ns, "."); found {
+		ns = rest
+	}
+	ns = strings.ReplaceAll(ns, "[", ".")
+	return strings.ReplaceAll(ns, "]", "")
 }

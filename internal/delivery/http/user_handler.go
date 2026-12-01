@@ -53,7 +53,7 @@ func (h *UserHandler) GetMe(c *fiber.Ctx) error {
 //	@Produce		json
 //	@Security		BearerAuth
 //	@Param			page		query		int	false	"Page number"	minimum(1)	default(1)
-//	@Param			pageSize	query		int	false	"Page size"		minimum(1)	maximum(100)	default(20)
+//	@Param			pageSize	query		int	false	"Page size"		minimum(1)	maximum(100)	default(10)
 //	@Success		200			{object}	response.Response{data=[]dto.UserResponse,meta=dto.PaginationMeta}
 //	@Failure		401			{object}	response.Response	"Missing or invalid token"
 //	@Failure		403			{object}	response.Response	"Not an admin"

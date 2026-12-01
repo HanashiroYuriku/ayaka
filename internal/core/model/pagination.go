@@ -1,7 +1,7 @@
 package model
 
 const (
-	DefaultPageSize = 20
+	DefaultPageSize = 10
 	MaxPageSize     = 100
 )
 

@@ -17,7 +17,7 @@ func CORS(allowedOrigins []string) fiber.Handler {
 	return cors.New(cors.Config{
 		AllowOrigins:     strings.Join(allowedOrigins, ","),
 		AllowMethods:     "GET,POST,PUT,PATCH,DELETE,OPTIONS",
-		AllowHeaders:     "Origin,Content-Type,Accept,Authorization,X-Request-ID",
+		AllowHeaders:     "Origin,Content-Type,Accept,Accept-Language,Authorization,X-Request-ID,X-Tenant-ID,Idempotency-Key",
 		ExposeHeaders:    "X-Request-ID",
 		AllowCredentials: !containsWildcard(allowedOrigins),
 		MaxAge:           int((12 * time.Hour).Seconds()),

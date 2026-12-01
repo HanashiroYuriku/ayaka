@@ -541,7 +541,7 @@ const docTemplate = `{
                         "maximum": 100,
                         "minimum": 1,
                         "type": "integer",
-                        "default": 20,
+                        "default": 10,
                         "description": "Page size",
                         "name": "pageSize",
                         "in": "query"

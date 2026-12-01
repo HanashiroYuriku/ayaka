@@ -5,6 +5,7 @@ import (
 	"log/slog"
 
 	"be-ayaka/internal/core/apperror"
+	"be-ayaka/pkg/generateid"
 	"be-ayaka/pkg/logger"
 	"be-ayaka/pkg/response"
 
@@ -52,5 +53,21 @@ func ErrorHandler(c *fiber.Ctx, err error) error {
 		log.Debug("request rejected", slog.Int("status", code), slog.Any("error", err))
 	}
 
-	return c.Status(code).JSON(response.Error(response.StatusFromHTTP(code), message, fields, RequestID(c)))
+	return c.Status(code).JSON(response.Error(response.StatusFromHTTP(code), message, fields, ensureRequestID(c)))
+}
+
+// ensureRequestID returns the request ID, assigning one when the request-ID
+// middleware never ran: Fiber rejects some requests (e.g. 413 body too large)
+// before routing, and those responses must carry a requestId too.
+func ensureRequestID(c *fiber.Ctx) string {
+	if id := RequestID(c); id != "" {
+		return id
+	}
+	id := c.Get(fiber.HeaderXRequestID)
+	if id == "" {
+		id = generateid.New("REQ")
+	}
+	c.Locals(localsRequestID, id)
+	c.Set(fiber.HeaderXRequestID, id)
+	return id
 }

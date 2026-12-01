@@ -99,3 +99,34 @@ func TestValidate_PasswordByteLimit(t *testing.T) {
 
 	assert.NoError(t, v.Validate(context.Background(), &login{Password: strings.Repeat("a", 72)}))
 }
+
+// The contract keys nested errors by their dotted JSON path: lines.0.quantity.
+func TestValidate_NestedFieldPaths(t *testing.T) {
+	type line struct {
+		SKU      string `json:"sku" validate:"required"`
+		Quantity int    `json:"quantity" validate:"min=1"`
+	}
+	type address struct {
+		City string `json:"city" validate:"required"`
+	}
+	type order struct {
+		Note    string            `json:"note" validate:"max=5"`
+		Address address           `json:"shippingAddress"`
+		Lines   []line            `json:"lines" validate:"required,dive"`
+		Tags    map[string]string `json:"tags" validate:"dive,max=3"`
+	}
+
+	err := validator.New(nil).Validate(context.Background(), &order{
+		Note:  "too long",
+		Lines: []line{{SKU: "A", Quantity: 1}, {Quantity: 0}},
+		Tags:  map[string]string{"color": "purple"},
+	})
+
+	require.ErrorIs(t, err, apperror.ErrValidation)
+	fields := apperror.As(err).Fields
+	for _, key := range []string{"note", "shippingAddress.city", "lines.1.sku", "lines.1.quantity", "tags.color"} {
+		assert.Contains(t, fields, key)
+	}
+	assert.NotContains(t, fields, "lines.0.sku", "valid items produce no error")
+	assert.Len(t, fields, 5)
+}

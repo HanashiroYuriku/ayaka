@@ -520,7 +520,7 @@ paths:
         minimum: 1
         name: page
         type: integer
-      - default: 20
+      - default: 10
         description: Page size
         in: query
         maximum: 100
