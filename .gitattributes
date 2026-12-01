@@ -1,0 +1,10 @@
+# Always use LF in the working tree, regardless of core.autocrlf.
+# gofmt and golangci-lint require LF; without this, Windows checkouts get CRLF
+# and every Go file is reported as unformatted.
+* text=auto eol=lf
+
+# Binary files
+*.png binary
+*.jpg binary
+*.ico binary
+*.gz  binary
