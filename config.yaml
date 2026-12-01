@@ -5,7 +5,7 @@
 
 app:
   name: ${APP_NAME:"Ayaka Backend"}
-  version: ${APP_VERSION:"v2.0.0"}
+  version: ${APP_VERSION:"v2.1.0"}
   env: ${APP_ENV:development} # development | staging | production
 
 server:

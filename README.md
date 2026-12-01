@@ -130,7 +130,7 @@ bootstrap.go:  DB + Fiber + container + routes ─► App (lifecycle: run & grac
 | POST | `/api/v1/auth/email/verify` | – | Verify the email with the emailed token |
 | POST | `/api/v1/auth/email/resend` | – | Resend the verification email |
 | GET | `/api/v1/users/me` | Bearer | Current user profile |
-| GET | `/api/v1/users?page=1&pageSize=20` | Bearer (admin) | Paginated user list |
+| GET | `/api/v1/users?page=1&pageSize=10` | Bearer (admin) | Paginated user list (default page size 10, max 100) |
 
 ### Response envelope
 
@@ -144,16 +144,18 @@ bootstrap.go:  DB + Fiber + container + routes ─► App (lifecycle: run & grac
 }
 ```
 
-Errors use the same envelope; validation errors list fields in `errorField`:
+Errors use the same envelope; validation errors list fields in `errorField`, keyed by the request's JSON field names. Nested fields use dots (`shippingAddress.city`, `lines.0.quantity`):
 
 ```json
 {
   "status": "UNPROCESSABLE_ENTITY",
   "message": "validation failed",
-  "errorField": { "email": "Email must be a valid email address" },
+  "errorField": { "email": "Email must be a valid email address", "lines.0.quantity": "Quantity must be 1 or greater" },
   "requestId": "REQ-..."
 }
 ```
+
+`errorField` is also sent with `409` / `404` when a `unique` / `incolumn` rule fails, so the client can show the message on the field. Every error, including those Fiber raises itself (404, 405, 413…), uses this envelope and carries a `requestId`.
 
 | Error kind (`apperror`) | HTTP | `status` |
 | :--- | :--- | :--- |
@@ -195,11 +197,18 @@ Registration sends a verification link; forgot-password sends a reset link. Link
 * **Generic errors and timing** — unknown email and wrong password return the same `401` in similar time.
 * **Passwords** — bcrypt (cost 12); the policy enforces 8–64 characters, mixed classes and bcrypt's 72-byte limit.
 
+### Roles
+`admin`, `manager`, `cashier` and `user` (the same set the Sandrone frontend uses in `src/config/roles.ts`). New accounts get `user`. Protect routes with `middleware.RequireRole(...)`; a signed-in user without the role gets `403 FORBIDDEN`. A role change applies from the user's next login or token refresh.
+
 ### Admin and maintenance commands
 ```bash
 ADMIN_PASSWORD='S3cure!pass' go run . user create-admin --email admin@example.com --username admin
+go run . user set-role --email someone@example.com --role manager
 go run . tokens prune            # delete expired/revoked/used tokens (schedule daily)
 ```
+
+### CORS
+The browser origins in `CORS_ALLOWED_ORIGINS` may call the API with methods `GET, POST, PUT, PATCH, DELETE, OPTIONS` and headers `Authorization, Content-Type, Accept, Accept-Language, X-Request-ID, X-Tenant-ID, Idempotency-Key`; `X-Request-ID` is exposed to the client. `*` is rejected outside development.
 
 ## Getting Started (Local Development)
 

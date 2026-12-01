@@ -9,6 +9,27 @@ All notable changes to this template are documented here. The format follows
 | 2.x | `main` | Active |
 | 1.x | `v1` | Maintenance only (critical fixes) |
 
+## [2.1.0] - 2026-12-02
+
+Aligns the backend with the Sandrone frontend API contract
+(`docs/API-CONTRACT.md`, section 10 checklist).
+
+### Added
+- Roles `manager` and `cashier` (migration `20261202000000_add_manager_and_cashier_roles`),
+  `entity.Roles()` / `Role.IsValid()`, and the `user set-role` command (`make set-role`).
+- CORS allows the `Accept-Language`, `X-Tenant-ID` and `Idempotency-Key` headers.
+- `.gitattributes` forcing LF line endings, so `gofmt` and golangci-lint work on Windows
+  checkouts (`core.autocrlf=true`).
+
+### Changed
+- Validation errors for nested fields are keyed by their dotted JSON path
+  (`lines.0.quantity`, `shippingAddress.city`) instead of the bare field name.
+- The default page size is 10 (was 20); the maximum stays 100.
+
+### Fixed
+- Errors Fiber raises before routing (e.g. `413` body too large) now carry a `requestId`
+  in the body and the `X-Request-ID` header.
+
 ## [2.0.0] - 2026-12-02
 
 A production-readiness overhaul. Most of the code changed; read
@@ -71,5 +92,6 @@ The original template, kept on the `v1` branch.
 - Transaction manager, pagination types, audit log entity.
 - Docker, Docker Compose and GitHub Actions CI.
 
+[2.1.0]: ../../compare/v2.0.0...v2.1.0
 [2.0.0]: ../../compare/v1.0.0...v2.0.0
 [1.0.0]: ../../tree/v1.0.0
