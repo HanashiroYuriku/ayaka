@@ -74,6 +74,10 @@ func (m *UserRepo) RegisterFailedLogin(ctx context.Context, id string, maxAttemp
 	return m.Called(ctx, id, maxAttempts, lockUntil).Error(0)
 }
 
+func (m *UserRepo) UpdateRole(ctx context.Context, id string, role entity.Role) error {
+	return m.Called(ctx, id, role).Error(0)
+}
+
 func (m *UserRepo) ResetFailedLogins(ctx context.Context, id string) error {
 	return m.Called(ctx, id).Error(0)
 }
@@ -257,4 +261,9 @@ func (m *UserService) GetProfile(ctx context.Context, userID string) (*model.Use
 func (m *UserService) List(ctx context.Context, page model.PageRequest) (*model.Page[model.UserProfile], error) {
 	args := m.Called(ctx, page)
 	return getOrNil[*model.Page[model.UserProfile]](args, 0), args.Error(1)
+}
+
+func (m *UserService) SetRole(ctx context.Context, email string, role entity.Role) (*model.UserProfile, error) {
+	args := m.Called(ctx, email, role)
+	return getOrNil[*model.UserProfile](args, 0), args.Error(1)
 }

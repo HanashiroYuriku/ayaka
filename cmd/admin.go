@@ -10,6 +10,7 @@ import (
 	"be-ayaka/internal/adapter/database"
 	"be-ayaka/internal/bootstrap"
 	"be-ayaka/internal/core/apperror"
+	"be-ayaka/internal/core/entity"
 	"be-ayaka/internal/delivery/http/dto"
 
 	"github.com/spf13/cobra"
@@ -63,6 +64,25 @@ var createAdminCmd = &cobra.Command{
 	}),
 }
 
+var (
+	roleEmail string
+	roleName  string
+)
+
+var setRoleCmd = &cobra.Command{
+	Use:     "set-role",
+	Short:   "Change the role of a user",
+	Example: "  ayaka user set-role --email manager@example.com --role manager",
+	RunE: withContainer(func(ctx context.Context, c *bootstrap.Container) error {
+		user, err := c.UserService.SetRole(ctx, roleEmail, entity.Role(roleName))
+		if err != nil {
+			return describe(err)
+		}
+		fmt.Printf("role updated: email=%s role=%s (applies from the next login or token refresh)\n", user.Email, user.Role)
+		return nil
+	}),
+}
+
 var tokensCmd = &cobra.Command{
 	Use:   "tokens",
 	Short: "Maintain authentication tokens",
@@ -95,7 +115,12 @@ func init() {
 	createAdminCmd.Flags().StringVar(&adminPassword, "password", "", "password (prefer the "+adminPasswordEnv+" env var)")
 	_ = createAdminCmd.MarkFlagRequired("email")
 	_ = createAdminCmd.MarkFlagRequired("username")
-	userCmd.AddCommand(createAdminCmd)
+	setRoleCmd.Flags().StringVar(&roleEmail, "email", "", "user email (required)")
+	setRoleCmd.Flags().StringVar(&roleName, "role", "", "new role: admin|manager|cashier|user (required)")
+	_ = setRoleCmd.MarkFlagRequired("email")
+	_ = setRoleCmd.MarkFlagRequired("role")
+
+	userCmd.AddCommand(createAdminCmd, setRoleCmd)
 
 	// Keep revoked tokens for a while: useful when investigating a reuse alert.
 	pruneTokensCmd.Flags().DurationVar(&pruneRetention, "retention", 7*24*time.Hour, "keep tokens that became stale more recently than this")

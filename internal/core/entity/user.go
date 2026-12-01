@@ -5,12 +5,29 @@ import "time"
 // Role is the authorization role of a user.
 type Role string
 
+// Roles shared with the frontend (Sandrone src/config/roles.ts). Keep the
+// database CHECK constraint (migrations) in sync when adding one.
 const (
-	RoleAdmin Role = "admin"
-	RoleUser  Role = "user"
+	RoleAdmin   Role = "admin"
+	RoleManager Role = "manager"
+	RoleCashier Role = "cashier"
+	RoleUser    Role = "user"
 )
 
+// Roles lists every valid role.
+func Roles() []Role { return []Role{RoleAdmin, RoleManager, RoleCashier, RoleUser} }
+
 func (r Role) String() string { return string(r) }
+
+// IsValid reports whether r is a known role.
+func (r Role) IsValid() bool {
+	for _, known := range Roles() {
+		if r == known {
+			return true
+		}
+	}
+	return false
+}
 
 // User is the persistent user aggregate.
 //

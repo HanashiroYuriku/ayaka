@@ -190,3 +190,13 @@ func (s *UserRepoSuite) TestMarkEmailVerified_AndUnknownUser() {
 
 	s.ErrorIs(s.repo.MarkEmailVerified(s.ctx, "ghost", time.Now()), apperror.ErrNotFound)
 }
+
+func (s *UserRepoSuite) TestUpdateRole() {
+	s.seed(newUser("U-1", "riku"))
+
+	s.Require().NoError(s.repo.UpdateRole(s.ctx, "U-1", entity.RoleCashier))
+
+	u, _ := s.repo.FindByID(s.ctx, "U-1")
+	s.Equal(entity.RoleCashier, u.Role)
+	s.ErrorIs(s.repo.UpdateRole(s.ctx, "ghost", entity.RoleCashier), apperror.ErrNotFound)
+}

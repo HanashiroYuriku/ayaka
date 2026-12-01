@@ -92,6 +92,10 @@ func (r *UserRepo) RegisterFailedLogin(ctx context.Context, id string, maxAttemp
 	})
 }
 
+func (r *UserRepo) UpdateRole(ctx context.Context, id string, role entity.Role) error {
+	return r.updateOne(ctx, id, map[string]any{"role": role})
+}
+
 func (r *UserRepo) ResetFailedLogins(ctx context.Context, id string) error {
 	return r.updateOne(ctx, id, map[string]any{"failed_login_attempts": 0, "locked_until": nil})
 }

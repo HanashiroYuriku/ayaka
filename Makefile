@@ -94,6 +94,11 @@ create-admin: ## Create an admin: ADMIN_PASSWORD=... make create-admin email=a@b
 	@test -n "$(email)" -a -n "$(username)" || (echo "usage: ADMIN_PASSWORD=... make create-admin email=<email> username=<username>" && exit 1)
 	go run . user create-admin --email $(email) --username $(username)
 
+.PHONY: set-role
+set-role: ## Change a user's role: make set-role email=a@b.c role=manager
+	@test -n "$(email)" -a -n "$(role)" || (echo "usage: make set-role email=<email> role=admin|manager|cashier|user" && exit 1)
+	go run . user set-role --email $(email) --role $(role)
+
 .PHONY: tokens-prune
 tokens-prune: ## Delete stale refresh / one-time tokens
 	go run . tokens prune

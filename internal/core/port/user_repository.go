@@ -25,6 +25,7 @@ type UserRepository interface {
 	// reaches maxAttempts the account is locked until lockUntil and the counter resets.
 	RegisterFailedLogin(ctx context.Context, id string, maxAttempts int, lockUntil time.Time) error
 	ResetFailedLogins(ctx context.Context, id string) error
+	UpdateRole(ctx context.Context, id string, role entity.Role) error
 }
 
 // RefreshTokenRepository stores refresh tokens (by hash).
