@@ -78,6 +78,15 @@ func (m *UserRepo) UpdateRole(ctx context.Context, id string, role entity.Role) 
 	return m.Called(ctx, id, role).Error(0)
 }
 
+func (m *UserRepo) SetDisabled(ctx context.Context, id string, at *time.Time) error {
+	return m.Called(ctx, id, at).Error(0)
+}
+
+func (m *UserRepo) LockByIDs(ctx context.Context, ids ...string) ([]entity.User, error) {
+	args := m.Called(ctx, ids)
+	return getOrNil[[]entity.User](args, 0), args.Error(1)
+}
+
 func (m *UserRepo) ResetFailedLogins(ctx context.Context, id string) error {
 	return m.Called(ctx, id).Error(0)
 }
@@ -265,5 +274,15 @@ func (m *UserService) List(ctx context.Context, page model.PageRequest) (*model.
 
 func (m *UserService) SetRole(ctx context.Context, email string, role entity.Role) (*model.UserProfile, error) {
 	args := m.Called(ctx, email, role)
+	return getOrNil[*model.UserProfile](args, 0), args.Error(1)
+}
+
+func (m *UserService) ChangeRole(ctx context.Context, actorID, userID string, role entity.Role) (*model.UserProfile, error) {
+	args := m.Called(ctx, actorID, userID, role)
+	return getOrNil[*model.UserProfile](args, 0), args.Error(1)
+}
+
+func (m *UserService) SetDisabled(ctx context.Context, actorID, userID string, disabled bool) (*model.UserProfile, error) {
+	args := m.Called(ctx, actorID, userID, disabled)
 	return getOrNil[*model.UserProfile](args, 0), args.Error(1)
 }

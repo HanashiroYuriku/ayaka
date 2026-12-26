@@ -11,7 +11,9 @@ const (
 	CodeInvalidCredentials       = "INVALID_CREDENTIALS"        // 401 wrong email or password
 	CodeEmailNotVerified         = "EMAIL_NOT_VERIFIED"         // 403 login before verifying the email
 	CodeAccountLocked            = "ACCOUNT_LOCKED"             // 429 too many failed logins
+	CodeAccountDisabled          = "ACCOUNT_DISABLED"           // 403 login to an account disabled by an administrator
 	CodePermissionDenied         = "PERMISSION_DENIED"          // 403 missing role
+	CodeCannotModifySelf         = "CANNOT_MODIFY_SELF"         // 403 admin changing their own role or status
 	CodeInvalidCurrentPassword   = "INVALID_CURRENT_PASSWORD"   // 422 change password
 	CodeSamePassword             = "SAME_PASSWORD"              // 422 change password
 	CodeInvalidResetToken        = "INVALID_RESET_TOKEN"        // 400 password reset link

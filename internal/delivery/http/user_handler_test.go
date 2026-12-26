@@ -36,6 +36,10 @@ func (s *UserHandlerSuite) SetupTest() {
 	authed := s.app.Group("/users", testingutils.FakeAuth("USR-1", entity.RoleAdmin))
 	authed.Get("/me", h.GetMe)
 	authed.Get("/", h.List)
+	authed.Get("/:id", h.Get)
+	authed.Put("/:id/role", h.ChangeRole)
+	authed.Post("/:id/disable", h.Disable)
+	authed.Post("/:id/enable", h.Enable)
 }
 
 func (s *UserHandlerSuite) TearDownTest() {
@@ -93,4 +97,46 @@ func (s *UserHandlerSuite) TestList_Success_WithMeta() {
 	s.EqualValues(3, meta["totalRecords"])
 	s.EqualValues(2, meta["totalPages"])
 	s.Equal(true, meta["hasNext"])
+}
+
+// ============================================================ Administration
+
+func (s *UserHandlerSuite) send(method, path string, body any) (int, map[string]any) {
+	resp, err := s.app.Test(testingutils.MakeJSONRequest(method, path, body))
+	s.Require().NoError(err)
+	data, _ := testingutils.DecodeResponse(s.T(), resp).Data.(map[string]any)
+	return resp.StatusCode, data
+}
+
+func (s *UserHandlerSuite) TestGet() {
+	s.svc.On("GetProfile", mock.Anything, "USR-2").Return(&model.UserProfile{ID: "USR-2", Disabled: true}, nil).Once()
+
+	status, data := s.send(fiber.MethodGet, "/users/USR-2", nil)
+
+	s.Equal(fiber.StatusOK, status)
+	s.Equal(true, data["disabled"])
+}
+
+func (s *UserHandlerSuite) TestChangeRole_PassesActorAndTarget() {
+	s.validator.On("Validate", mock.Anything, mock.Anything).Return(nil).Once()
+	s.svc.On("ChangeRole", mock.Anything, "USR-1", "USR-2", entity.RoleManager).
+		Return(&model.UserProfile{ID: "USR-2", Role: entity.RoleManager}, nil).Once()
+
+	status, data := s.send(fiber.MethodPut, "/users/USR-2/role", map[string]string{"role": "manager"})
+
+	s.Equal(fiber.StatusOK, status)
+	s.Equal("manager", data["role"])
+}
+
+func (s *UserHandlerSuite) TestDisableAndEnable() {
+	s.svc.On("SetDisabled", mock.Anything, "USR-1", "USR-2", true).Return(&model.UserProfile{Disabled: true}, nil).Once()
+	s.svc.On("SetDisabled", mock.Anything, "USR-1", "USR-2", false).Return(&model.UserProfile{}, nil).Once()
+
+	status, data := s.send(fiber.MethodPost, "/users/USR-2/disable", nil)
+	s.Equal(fiber.StatusOK, status)
+	s.Equal(true, data["disabled"])
+
+	status, data = s.send(fiber.MethodPost, "/users/USR-2/enable", nil)
+	s.Equal(fiber.StatusOK, status)
+	s.Equal(false, data["disabled"])
 }

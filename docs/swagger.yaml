@@ -11,6 +11,19 @@ definitions:
     - currentPassword
     - newPassword
     type: object
+  dto.ChangeRoleRequest:
+    properties:
+      role:
+        enum:
+        - admin
+        - manager
+        - cashier
+        - user
+        example: manager
+        type: string
+    required:
+    - role
+    type: object
   dto.EmailRequest:
     properties:
       email:
@@ -126,6 +139,10 @@ definitions:
     properties:
       createdAt:
         type: string
+      disabled:
+        description: disabled by an administrator
+        example: false
+        type: boolean
       displayName:
         example: Hanashiro Yuriku
         type: string
@@ -562,6 +579,173 @@ paths:
       security:
       - BearerAuth: []
       summary: List users
+      tags:
+      - Users
+  /api/v1/users/{id}:
+    get:
+      description: Get a user by ID. Requires the admin role.
+      parameters:
+      - description: User ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.UserResponse'
+              type: object
+        "401":
+          description: Missing or invalid token
+          schema:
+            $ref: '#/definitions/response.Response'
+        "403":
+          description: Not an admin
+          schema:
+            $ref: '#/definitions/response.Response'
+        "404":
+          description: User not found
+          schema:
+            $ref: '#/definitions/response.Response'
+      security:
+      - BearerAuth: []
+      summary: Get a user
+      tags:
+      - Users
+  /api/v1/users/{id}/disable:
+    post:
+      description: Requires the admin role. Revokes every session of the user and
+        blocks login. Access tokens already issued stay valid until they expire. Admins
+        cannot disable themselves. Idempotent.
+      parameters:
+      - description: User ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.UserResponse'
+              type: object
+        "401":
+          description: Missing or invalid token
+          schema:
+            $ref: '#/definitions/response.Response'
+        "403":
+          description: Not an active admin, or own account
+          schema:
+            $ref: '#/definitions/response.Response'
+        "404":
+          description: User not found
+          schema:
+            $ref: '#/definitions/response.Response'
+      security:
+      - BearerAuth: []
+      summary: Disable a user
+      tags:
+      - Users
+  /api/v1/users/{id}/enable:
+    post:
+      description: Requires the admin role. The user has to sign in again. Idempotent.
+      parameters:
+      - description: User ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.UserResponse'
+              type: object
+        "401":
+          description: Missing or invalid token
+          schema:
+            $ref: '#/definitions/response.Response'
+        "403":
+          description: Not an active admin, or own account
+          schema:
+            $ref: '#/definitions/response.Response'
+        "404":
+          description: User not found
+          schema:
+            $ref: '#/definitions/response.Response'
+      security:
+      - BearerAuth: []
+      summary: Enable a user
+      tags:
+      - Users
+  /api/v1/users/{id}/role:
+    put:
+      consumes:
+      - application/json
+      description: Requires the admin role. Admins cannot change their own role. The
+        new role applies from the user's next login or token refresh.
+      parameters:
+      - description: User ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: New role
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.ChangeRoleRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.UserResponse'
+              type: object
+        "401":
+          description: Missing or invalid token
+          schema:
+            $ref: '#/definitions/response.Response'
+        "403":
+          description: Not an active admin, or own account
+          schema:
+            $ref: '#/definitions/response.Response'
+        "404":
+          description: User not found
+          schema:
+            $ref: '#/definitions/response.Response'
+        "422":
+          description: Unknown role
+          schema:
+            $ref: '#/definitions/response.Response'
+      security:
+      - BearerAuth: []
+      summary: Change a user's role
       tags:
       - Users
   /api/v1/users/me:

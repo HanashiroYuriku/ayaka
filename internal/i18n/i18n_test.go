@@ -48,6 +48,7 @@ func TestCatalog_EverySuccessAndHTTPKeyExistsInEveryLocale(t *testing.T) {
 	keys := []string{
 		MsgRegistered, MsgLoggedIn, MsgTokenRefreshed, MsgLoggedOut, MsgLoggedOutAll, MsgPasswordChanged,
 		MsgEmailSentIfExists, MsgPasswordReset, MsgEmailVerified, MsgProfileRetrieved, MsgUsersRetrieved,
+		MsgUserRetrieved, MsgRoleChanged, MsgUserDisabled, MsgUserEnabled,
 	}
 	for _, code := range httpCodes {
 		keys = append(keys, code)

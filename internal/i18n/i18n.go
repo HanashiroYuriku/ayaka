@@ -26,6 +26,10 @@ const (
 	MsgEmailVerified     = "EMAIL_VERIFIED"
 	MsgProfileRetrieved  = "PROFILE_RETRIEVED"
 	MsgUsersRetrieved    = "USERS_RETRIEVED"
+	MsgUserRetrieved     = "USER_RETRIEVED"
+	MsgRoleChanged       = "ROLE_CHANGED"
+	MsgUserDisabled      = "USER_DISABLED"
+	MsgUserEnabled       = "USER_ENABLED"
 )
 
 // kindKeys key the default message of each error Kind.

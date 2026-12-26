@@ -103,7 +103,7 @@ func NewContainer(cfg *config.Config, db *gorm.DB, sqlDB *sql.DB, log *slog.Logg
 		ResetPasswordURL:         frontendURL(cfg.Frontend, cfg.Frontend.ResetPasswordPath),
 		VerifyEmailURL:           frontendURL(cfg.Frontend, cfg.Frontend.VerifyEmailPath),
 	})
-	userSvc := service.NewUserService(userRepo)
+	userSvc := service.NewUserService(userRepo, refreshRepo, tx)
 
 	return &Container{
 		Validator:     v,

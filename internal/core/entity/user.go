@@ -46,12 +46,21 @@ type User struct {
 	// Brute-force protection: reset on successful login / password reset.
 	FailedLoginAttempts int        `gorm:"not null;default:0"`
 	LockedUntil         *time.Time `gorm:""`
+
+	// DisabledAt is set while an administrator has disabled the account.
+	DisabledAt *time.Time `gorm:""`
 }
 
 func (User) TableName() string { return "users" }
 
 // IsEmailVerified reports whether the user confirmed their email address.
 func (u *User) IsEmailVerified() bool { return u.EmailVerifiedAt != nil }
+
+// IsDisabled reports whether an administrator disabled the account.
+func (u *User) IsDisabled() bool { return u.DisabledAt != nil }
+
+// IsActiveAdmin reports whether the user may currently administer other users.
+func (u *User) IsActiveAdmin() bool { return u.Role == RoleAdmin && !u.IsDisabled() }
 
 // IsLocked reports whether login is temporarily blocked at time now.
 func (u *User) IsLocked(now time.Time) bool {

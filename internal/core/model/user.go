@@ -28,6 +28,7 @@ type UserProfile struct {
 	DisplayName   string
 	Role          entity.Role
 	EmailVerified bool
+	Disabled      bool
 	CreatedAt     time.Time
 }
 
@@ -40,6 +41,7 @@ func NewUserProfile(u *entity.User) UserProfile {
 		DisplayName:   u.DisplayName,
 		Role:          u.Role,
 		EmailVerified: u.IsEmailVerified(),
+		Disabled:      u.IsDisabled(),
 		CreatedAt:     u.CreatedAt,
 	}
 }

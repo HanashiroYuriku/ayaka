@@ -43,5 +43,11 @@ func RegisterRoutes(app *fiber.App, cfg *config.Config, c *Container) {
 
 	users := v1.Group("/users", requireAuth)
 	users.Get("/me", c.User.GetMe)
-	users.Get("/", middleware.RequireRole(entity.RoleAdmin), c.User.List)
+	// administration (after /me, so /:id does not match it)
+	adminOnly := middleware.RequireRole(entity.RoleAdmin)
+	users.Get("/", adminOnly, c.User.List)
+	users.Get("/:id", adminOnly, c.User.Get)
+	users.Put("/:id/role", adminOnly, c.User.ChangeRole)
+	users.Post("/:id/disable", adminOnly, c.User.Disable)
+	users.Post("/:id/enable", adminOnly, c.User.Enable)
 }

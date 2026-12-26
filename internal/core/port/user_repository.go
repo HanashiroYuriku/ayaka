@@ -26,6 +26,11 @@ type UserRepository interface {
 	RegisterFailedLogin(ctx context.Context, id string, maxAttempts int, lockUntil time.Time) error
 	ResetFailedLogins(ctx context.Context, id string) error
 	UpdateRole(ctx context.Context, id string, role entity.Role) error
+	// SetDisabled disables the account at the given time, or enables it when at is nil.
+	SetDisabled(ctx context.Context, id string, at *time.Time) error
+	// LockByIDs returns the users with the given IDs (missing ones are left out)
+	// and locks them against changes until the surrounding transaction ends.
+	LockByIDs(ctx context.Context, ids ...string) ([]entity.User, error)
 }
 
 // RefreshTokenRepository stores refresh tokens (by hash).

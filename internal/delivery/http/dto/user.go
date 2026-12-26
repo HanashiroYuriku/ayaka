@@ -15,6 +15,7 @@ type UserResponse struct {
 	DisplayName   string    `json:"displayName" example:"Hanashiro Yuriku"`
 	Role          string    `json:"role" example:"user"`
 	EmailVerified bool      `json:"emailVerified" example:"false"`
+	Disabled      bool      `json:"disabled" example:"false"` // disabled by an administrator
 	CreatedAt     time.Time `json:"createdAt"`
 }
 
@@ -26,6 +27,12 @@ func NewUserResponse(p model.UserProfile) UserResponse {
 		DisplayName:   p.DisplayName,
 		Role:          p.Role.String(),
 		EmailVerified: p.EmailVerified,
+		Disabled:      p.Disabled,
 		CreatedAt:     p.CreatedAt.UTC(),
 	}
+}
+
+// ChangeRoleRequest lists the roles of entity.Roles() (kept in sync by a test).
+type ChangeRoleRequest struct {
+	Role string `json:"role" validate:"required,oneof=admin manager cashier user" enums:"admin,manager,cashier,user" example:"manager"`
 }

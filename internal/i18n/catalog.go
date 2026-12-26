@@ -22,6 +22,10 @@ var catalog = map[string]map[string]string{
 		MsgEmailVerified:     "Email verified",
 		MsgProfileRetrieved:  "Profile retrieved",
 		MsgUsersRetrieved:    "Users retrieved",
+		MsgUserRetrieved:     "User retrieved",
+		MsgRoleChanged:       "Role updated",
+		MsgUserDisabled:      "Account disabled",
+		MsgUserEnabled:       "Account enabled",
 
 		// errors raised by Fiber itself
 		"ROUTE_NOT_FOUND":    "The requested endpoint does not exist.",
@@ -44,6 +48,10 @@ var catalog = map[string]map[string]string{
 		MsgEmailVerified:     "Email berhasil diverifikasi",
 		MsgProfileRetrieved:  "Profil berhasil diambil",
 		MsgUsersRetrieved:    "Daftar pengguna berhasil diambil",
+		MsgUserRetrieved:     "Data pengguna berhasil diambil",
+		MsgRoleChanged:       "Role berhasil diubah",
+		MsgUserDisabled:      "Akun berhasil dinonaktifkan",
+		MsgUserEnabled:       "Akun berhasil diaktifkan",
 
 		// errors raised by Fiber itself
 		"ROUTE_NOT_FOUND":    "Endpoint yang diminta tidak ada.",
@@ -70,6 +78,8 @@ var catalog = map[string]map[string]string{
 		apperror.CodeEmailNotVerified:         "Silakan verifikasi alamat email Anda sebelum masuk.",
 		apperror.CodeAccountLocked:            "Terlalu banyak percobaan masuk yang gagal. Silakan coba lagi nanti.",
 		apperror.CodePermissionDenied:         "Anda tidak memiliki izin untuk melakukan ini.",
+		apperror.CodeAccountDisabled:          "Akun Anda telah dinonaktifkan. Silakan hubungi administrator.",
+		apperror.CodeCannotModifySelf:         "Anda tidak dapat mengubah role atau status akun Anda sendiri.",
 		apperror.CodeInvalidCurrentPassword:   "Password saat ini salah.",
 		apperror.CodeSamePassword:             "Password baru harus berbeda dari password saat ini.",
 		apperror.CodeInvalidResetToken:        "Tautan reset password tidak valid atau sudah kedaluwarsa. Silakan minta tautan baru.",

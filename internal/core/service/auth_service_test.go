@@ -463,3 +463,32 @@ func (s *AuthServiceSuite) TestResendVerification_SendsNewLink() {
 
 	s.NoError(s.svc.ResendVerification(s.ctx, "riku@mail.com"))
 }
+
+// ============================================================ Disabled accounts
+
+func (s *AuthServiceSuite) TestLogin_DisabledAccount() {
+	user, now := verifiedUser(), time.Now()
+	user.DisabledAt = &now
+	s.users.On("FindByEmail", any_, "riku@mail.com").Return(user, nil).Twice()
+	s.hasher.On("Compare", "HASHED", "P4$$word").Return(nil).Once()
+
+	_, err := s.svc.Login(s.ctx, model.LoginInput{Email: "riku@mail.com", Password: "P4$$word"})
+	s.ErrorIs(err, service.ErrAccountDisabled)
+
+	// Someone guessing passwords must not learn that the account is disabled.
+	s.hasher.On("Compare", "HASHED", "wrong").Return(errors.New("mismatch")).Once()
+	s.users.On("RegisterFailedLogin", any_, "USR-1", 5, any_).Return(nil).Once()
+	_, err = s.svc.Login(s.ctx, model.LoginInput{Email: "riku@mail.com", Password: "wrong"})
+	s.ErrorIs(err, service.ErrInvalidCredentials)
+}
+
+func (s *AuthServiceSuite) TestRefresh_DisabledAccount() {
+	user, now := verifiedUser(), time.Now()
+	user.DisabledAt = &now
+	s.refresh.On("FindByHash", any_, any_, true).Return(s.currentRefresh(), nil).Once()
+	s.users.On("FindByID", any_, "USR-1").Return(user, nil).Once()
+
+	_, err := s.svc.Refresh(s.ctx, "plain", model.ClientInfo{})
+
+	s.ErrorIs(err, service.ErrInvalidToken)
+}

@@ -16,9 +16,11 @@ import (
 
 type UserServiceSuite struct {
 	suite.Suite
-	ctx   context.Context
-	users *mocks.UserRepo
-	svc   service.UserService
+	ctx     context.Context
+	users   *mocks.UserRepo
+	refresh *mocks.RefreshTokenRepo
+	tx      *mocks.FakeTx
+	svc     service.UserService
 }
 
 func TestUserServiceSuite(t *testing.T) {
@@ -28,11 +30,14 @@ func TestUserServiceSuite(t *testing.T) {
 func (s *UserServiceSuite) SetupTest() {
 	s.ctx = context.Background()
 	s.users = new(mocks.UserRepo)
-	s.svc = service.NewUserService(s.users)
+	s.refresh = new(mocks.RefreshTokenRepo)
+	s.tx = new(mocks.FakeTx)
+	s.svc = service.NewUserService(s.users, s.refresh, s.tx)
 }
 
 func (s *UserServiceSuite) TearDownTest() {
 	s.users.AssertExpectations(s.T())
+	s.refresh.AssertExpectations(s.T())
 }
 
 func (s *UserServiceSuite) TestGetProfile_Success() {

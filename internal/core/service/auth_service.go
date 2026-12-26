@@ -23,6 +23,7 @@ var (
 	ErrInvalidToken       = apperror.Unauthorized("Your session is invalid or has expired. Please sign in again.").WithCode(apperror.CodeInvalidToken)
 	ErrAccountLocked      = apperror.TooManyRequests("Too many failed sign-in attempts. Please try again later.").WithCode(apperror.CodeAccountLocked)
 	ErrEmailNotVerified   = apperror.Forbidden("Please verify your email address before signing in.").WithCode(apperror.CodeEmailNotVerified)
+	ErrAccountDisabled    = apperror.Forbidden("Your account has been disabled. Please contact an administrator.").WithCode(apperror.CodeAccountDisabled)
 )
 
 // AuthConfig holds the security settings of the auth flows.
@@ -170,7 +171,10 @@ func (s *authService) Login(ctx context.Context, in model.LoginInput) (*model.Au
 		return nil, ErrInvalidCredentials
 	}
 
-	// Checked after the password so it does not leak to someone guessing.
+	// Checked after the password so they do not leak to someone guessing.
+	if user.IsDisabled() {
+		return nil, ErrAccountDisabled
+	}
 	if s.cfg.RequireEmailVerification && !user.IsEmailVerified() {
 		return nil, ErrEmailNotVerified
 	}
@@ -225,13 +229,17 @@ func (s *authService) Refresh(ctx context.Context, refreshToken string, client m
 			return ErrInvalidToken
 		}
 
-		// Reload the user so deleted users cannot refresh and role changes apply.
+		// Reload the user so deleted and disabled users cannot refresh and
+		// role changes apply.
 		user, err := s.Users.FindByID(ctx, current.UserID)
 		if err != nil {
 			if errors.Is(err, apperror.ErrNotFound) {
 				return ErrInvalidToken
 			}
 			return err
+		}
+		if user.IsDisabled() {
+			return ErrInvalidToken
 		}
 
 		tokens, err = s.issueSession(ctx, user, current.FamilyID, client)

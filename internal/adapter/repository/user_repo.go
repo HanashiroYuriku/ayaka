@@ -9,6 +9,7 @@ import (
 	"be-ayaka/internal/core/model"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 var (
@@ -94,6 +95,23 @@ func (r *UserRepo) RegisterFailedLogin(ctx context.Context, id string, maxAttemp
 
 func (r *UserRepo) UpdateRole(ctx context.Context, id string, role entity.Role) error {
 	return r.updateOne(ctx, id, map[string]any{"role": role})
+}
+
+func (r *UserRepo) SetDisabled(ctx context.Context, id string, at *time.Time) error {
+	return r.updateOne(ctx, id, map[string]any{"disabled_at": at})
+}
+
+func (r *UserRepo) LockByIDs(ctx context.Context, ids ...string) ([]entity.User, error) {
+	var users []entity.User
+	// Always lock in the same order, so two admins acting on each other cannot
+	// deadlock. NO KEY UPDATE lets logins and refreshes keep inserting tokens that
+	// reference the user; FOR UPDATE would block them and could deadlock.
+	err := conn(ctx, r.db).
+		Clauses(clause.Locking{Strength: "NO KEY UPDATE"}).
+		Where("id IN ?", ids).
+		Order("id").
+		Find(&users).Error
+	return users, r.translate(err)
 }
 
 func (r *UserRepo) ResetFailedLogins(ctx context.Context, id string) error {
