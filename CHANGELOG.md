@@ -9,6 +9,40 @@ All notable changes to this template are documented here. The format follows
 | 2.x | `main` | Active |
 | 1.x | `v1` | Maintenance only (critical fixes) |
 
+## [2.2.0] - 2026-12-26
+
+### Security
+- Upgrade dependencies with known vulnerabilities reported by govulncheck:
+  `pgx` v5.9.2 (GO-2026-5004, SQL injection), `golang.org/x/text` v0.41.0 (GO-2026-6629,
+  GO-2026-5970), `klauspost/compress` v1.20.2 (GO-2026-6865) and `andybalholm/brotli`
+  v1.2.7 (GO-2026-6888).
+
+### Added
+- `code` on error responses: a stable, machine-readable reason next to `status`
+  (`INVALID_CREDENTIALS`, `EMAIL_NOT_VERIFIED`, `ACCOUNT_LOCKED`, `TOKEN_EXPIRED`, ...).
+  The list lives in `internal/core/apperror/codes.go`. This is the `code` template
+  extension of the Sandrone API contract.
+- Indonesian translations of API messages, chosen with `Accept-Language` (`en` default,
+  `id`). Field messages in `errorField` are translated too. Responses carry
+  `Content-Language` and `Vary: Accept-Language`.
+- PostgreSQL integration tests (`internal/integration`, build tag `integration`,
+  `make test-integration`) running the real migrations: rollback/re-apply, partial unique
+  index, role constraint, lockout SQL, concurrent counters, `FOR UPDATE` rotation lock,
+  cascade on delete. A CI job runs them against a PostgreSQL service.
+
+### Changed
+- User-facing messages are full, capitalized sentences (e.g. `Incorrect email or
+  password.` instead of `invalid email or password`). Clients should branch on `code`,
+  not on `message`.
+- Validation for `unique` / `incolumn` rules returns `ALREADY_EXISTS` /
+  `REFERENCE_NOT_FOUND` codes.
+
+### Notes
+- Error codes are specific to each situation, so they can key translations. The Sandrone
+  mock API uses `INVALID_CREDENTIALS` for a wrong current password and `INVALID_TOKEN` for
+  emailed links; ayaka uses `INVALID_CURRENT_PASSWORD`, `INVALID_RESET_TOKEN` and
+  `INVALID_VERIFICATION_TOKEN`.
+
 ## [2.1.0] - 2026-12-02
 
 Aligns the backend with the Sandrone frontend API contract
@@ -92,6 +126,7 @@ The original template, kept on the `v1` branch.
 - Transaction manager, pagination types, audit log entity.
 - Docker, Docker Compose and GitHub Actions CI.
 
+[2.2.0]: ../../compare/v2.1.0...v2.2.0
 [2.1.0]: ../../compare/v2.0.0...v2.1.0
 [2.0.0]: ../../compare/v1.0.0...v2.0.0
 [1.0.0]: ../../tree/v1.0.0

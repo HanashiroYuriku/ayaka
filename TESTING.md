@@ -32,6 +32,8 @@ Tests need **no database or network**: repositories use in-memory SQLite, everyt
 | Handlers | `internal/delivery/http/*_test.go` | `fiber.App.Test` | mocked services + validator |
 | Middleware | `internal/middleware/middleware_test.go` | `fiber.App.Test` | mocked token provider |
 | Validator | `pkg/validator/validator_test.go` | Plain tests | in-memory SQLite |
+| Translations | `internal/i18n/i18n_test.go`, `pkg/locale` | Plain tests (catalog completeness) | none |
+| PostgreSQL behaviour | `internal/integration` (build tag `integration`) | Real database + migrations | `TEST_DATABASE_URL` |
 
 ## Test helpers (`internal/testingutils`)
 
@@ -103,9 +105,28 @@ Guidelines:
 * Call `AssertExpectations` in `TearDownTest`, and `AssertNotCalled` for steps that must be skipped.
 * Keep tests independent — no shared state between tests, no reliance on execution order.
 
-## Limitations
+## Integration tests (PostgreSQL)
 
-SQLite does not behave exactly like PostgreSQL (partial indexes, JSONB, locking, `ILIKE`, ...). For queries that rely on Postgres features, add integration tests against a real database (e.g. [testcontainers-go](https://golang.testcontainers.org/)) behind a build tag such as `//go:build integration`, and run them with `go test -tags=integration ./...`.
+Unit tests use SQLite, which does not behave like PostgreSQL for partial indexes,
+CHECK constraints, row locks (`FOR UPDATE`) or Postgres-specific SQL. Those are covered
+by [internal/integration](internal/integration), which runs against a real server with
+the real SQL migrations:
+
+```bash
+TEST_DATABASE_URL=postgres://postgres:secret@localhost:5432/postgres?sslmode=disable make test-integration
+```
+
+* The files have the `integration` build tag, so `go test ./...` skips them; without
+  `TEST_DATABASE_URL` they are skipped as well.
+* Each run creates a throw-away database (`ayaka_it_<timestamp>`), applies every
+  migration and drops it at the end. The user in the URL needs `CREATEDB`.
+* CI runs them in the `integration` job against a `postgres:16-alpine` service.
+* Tests that guard a database guarantee should fail when the guarantee is removed. For
+  example `TestRefreshTokens_ForUpdateSerializesRotation` fails if the `FOR UPDATE`
+  lock is dropped from `RefreshTokenRepo.FindByHash`.
+
+Add an integration test when a query depends on PostgreSQL behaviour, when a migration
+adds a constraint or index, or when correctness depends on locking or transactions.
 
 ---
 
@@ -124,13 +145,13 @@ Use this table to document manual / QA test scenarios per module.
 | ID | Test Scenario | Test Steps | Expected Result | Status |
 | :--- | :--- | :--- | :--- | :--- |
 | **AUTH-01** | Register with valid data | `POST /api/v1/auth/register` with valid username, email, password | `201`, `status: SUCCESS`, user returned without password | [ ] |
-| **AUTH-02** | Register with existing email | Repeat AUTH-01 with the same email | `409`, `errorField.email = "Email already exists"` | [ ] |
+| **AUTH-02** | Register with existing email | Repeat AUTH-01 with the same email | `409`, code `ALREADY_EXISTS`, `errorField.email = "Email already exists"` | [ ] |
 | **AUTH-03** | Register with weak password | Password `weak` | `422`, `errorField.password` present | [ ] |
-| **AUTH-04** | Login with wrong password | `POST /api/v1/auth/login` with a wrong password | `401`, message `invalid email or password` | [ ] |
+| **AUTH-04** | Login with wrong password | `POST /api/v1/auth/login` with a wrong password | `401`, code `INVALID_CREDENTIALS` | [ ] |
 | **AUTH-05** | Access profile without token | `GET /api/v1/users/me` without `Authorization` | `401` | [ ] |
 | **AUTH-06** | Use refresh token as access token | `GET /api/v1/users/me` with the refresh token | `401` | [ ] |
 | **AUTH-07** | Rate limit | Call `/api/v1/auth/login` more than `RATE_LIMIT_AUTH_MAX` times within the window | `429` | [ ] |
-| **AUTH-08** | Login before verifying email | Register, then login without opening the verification link | `403`, message `email address is not verified` | [ ] |
+| **AUTH-08** | Login before verifying email | Register, then login without opening the verification link | `403`, code `EMAIL_NOT_VERIFIED` | [ ] |
 | **AUTH-09** | Verify email | Copy the link from the email (or the log with `EMAIL_DRIVER=log`), `POST /api/v1/auth/email/verify` with its token | `200`; reusing the same token gives `400` | [ ] |
 | **AUTH-10** | Refresh rotation | `POST /api/v1/auth/refresh` with the refresh token | `200` with a **different** refresh token | [ ] |
 | **AUTH-11** | Refresh token reuse | Call refresh again with the **old** refresh token, then with the new one | Both `401` (session revoked) | [ ] |
@@ -139,3 +160,4 @@ Use this table to document manual / QA test scenarios per module.
 | **AUTH-14** | Reset password | Use the emailed token on `/api/v1/auth/password/reset` | `200`; old password `401`, new password works, old refresh tokens `401` | [ ] |
 | **AUTH-15** | Account lockout | Login with a wrong password `AUTH_MAX_FAILED_LOGINS` times, then with the correct one | `429` until `AUTH_LOCKOUT_DURATION` passes | [ ] |
 | **AUTH-16** | Change password | `PUT /api/v1/auth/password` with a wrong, then the correct current password | `422` with `errorField.currentPassword`, then `200`; existing refresh tokens `401` | [ ] |
+| **AUTH-17** | Indonesian messages | Repeat AUTH-04 with header `Accept-Language: id` | `401`, same code `INVALID_CREDENTIALS`, message `Email atau password salah.`, header `Content-Language: id` | [ ] |

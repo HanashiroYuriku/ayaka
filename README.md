@@ -149,13 +149,20 @@ Errors use the same envelope; validation errors list fields in `errorField`, key
 ```json
 {
   "status": "UNPROCESSABLE_ENTITY",
-  "message": "validation failed",
+  "code": "VALIDATION_FAILED",
+  "message": "Validation failed",
   "errorField": { "email": "Email must be a valid email address", "lines.0.quantity": "Quantity must be 1 or greater" },
   "requestId": "REQ-..."
 }
 ```
 
 `errorField` is also sent with `409` / `404` when a `unique` / `incolumn` rule fails, so the client can show the message on the field. Every error, including those Fiber raises itself (404, 405, 413…), uses this envelope and carries a `requestId`.
+
+### Error codes and languages
+* **`code`** is a stable, machine-readable reason next to `status` (e.g. `INVALID_CREDENTIALS`, `EMAIL_NOT_VERIFIED`, `ACCOUNT_LOCKED`, `TOKEN_EXPIRED`). Clients branch on `code` when present, `status` otherwise. The full list, with HTTP statuses, is in [internal/core/apperror/codes.go](internal/core/apperror/codes.go). Codes never change; new situations get new codes.
+* **`message`** is meant to be shown to users and follows `Accept-Language`: English (default) or Indonesian (`id`). Field messages in `errorField` are translated too. The response carries `Content-Language` and `Vary: Accept-Language`. `code` is the same in every language.
+* Translations live in [internal/i18n/catalog.go](internal/i18n/catalog.go) (keyed by `code`) and, for field rules, in [pkg/validator/validator.go](pkg/validator/validator.go). A unit test fails when a code has no Indonesian translation.
+* To add an error: declare the code in `codes.go`, create the sentinel with `apperror.X("English message.").WithCode(apperror.CodeY)`, add the Indonesian text to the catalog.
 
 | Error kind (`apperror`) | HTTP | `status` |
 | :--- | :--- | :--- |
@@ -267,6 +274,7 @@ Compose waits for PostgreSQL to be healthy, then starts the app with `serve --mi
 ### Before pushing
 ```bash
 make check   # fmt + lint + test (the same checks CI runs)
+TEST_DATABASE_URL=postgres://postgres:secret@localhost:5432/postgres?sslmode=disable make test-integration
 ```
 
 ## Custom Validation Tags
@@ -314,7 +322,7 @@ If you started from the earlier version of this template:
 * Refresh rotation is strict: two concurrent refreshes with the same token count as reuse and revoke the session. Clients should serialize refresh calls.
 * Emails are sent from an in-process background goroutine (waited for on shutdown, not retried). For guaranteed delivery use a job queue / outbox.
 * The rate limiter uses in-memory storage; use a shared store (e.g. Redis) when running multiple instances.
-* Repository tests use in-memory SQLite; add PostgreSQL integration tests (e.g. testcontainers-go) for Postgres-specific behaviour.
+* Emails are sent in English regardless of `Accept-Language` (only API messages are translated).
 
 ## Credits & Acknowledgements
 
