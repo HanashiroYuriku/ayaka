@@ -3,7 +3,7 @@
 # ==========================================
 # STAGE 1: BUILD
 # ==========================================
-FROM golang:1.25-alpine AS builder
+FROM golang:1.27-alpine AS builder
 
 WORKDIR /src
 
@@ -21,17 +21,17 @@ RUN --mount=type=cache,target=/go/pkg/mod \
 # ==========================================
 # STAGE 2: RUNTIME
 # ==========================================
-FROM alpine:3.22
+FROM alpine:3.25
 
 RUN apk add --no-cache ca-certificates tzdata wget \
-    && addgroup -S ayaka && adduser -S -G ayaka -H ayaka
+    && addgroup -S app && adduser -S -G app -H app
 
 WORKDIR /app
 COPY --from=builder /out/ayaka /app/ayaka
 COPY config.yaml /app/config.yaml
 
 # Never run as root.
-USER ayaka
+USER app
 
 EXPOSE 8000
 

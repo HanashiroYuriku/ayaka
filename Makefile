@@ -4,9 +4,9 @@
 APP      := ayaka
 BIN      := bin/$(APP)
 PKG      := ./...
-SWAG     := github.com/swaggo/swag/cmd/swag@v1.16.4
+SWAG     := github.com/swaggo/swag/cmd/swag@v1.16.6
 AIR      := github.com/air-verse/air@latest
-LINT     := github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.5.0
+LINT     := github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0
 VULN     := golang.org/x/vuln/cmd/govulncheck@latest
 
 .DEFAULT_GOAL := help

@@ -41,8 +41,8 @@ linters:
         linters: [gosec, noctx, unparam, bodyclose]
       - path: docs/
         linters: [revive]
-      # Error code names like INVALID_CREDENTIALS are not credentials.
-      - path: internal/core/apperror/codes\.go
+      # Error codes and messages that mention passwords are not credentials.
+      - path: (internal/core/apperror/codes|internal/i18n/catalog|pkg/validator/validator)\.go
         linters: [gosec]
         text: G101
 
