@@ -12,8 +12,8 @@
 *.dll
 *.so
 *.dylib
-be-ayaka
-ayaka
+/be-ayaka
+/ayaka
 
 # Test / coverage
 *.out

@@ -45,6 +45,10 @@ linters:
       - path: (internal/core/apperror/codes|internal/i18n/catalog|pkg/validator/validator)\.go
         linters: [gosec]
         text: G101
+      # The rename tool rewrites the files of the project it runs in.
+      - path: scripts/
+        linters: [gosec]
+        text: G304|G122|G703
 
 formatters:
   enable:

@@ -29,6 +29,13 @@ dev: ## Run with hot reload (air)
 build: ## Build the binary into ./bin
 	CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o $(BIN) .
 
+## ---------- new project
+
+.PHONY: rename
+rename: ## Rename the template: make rename module=github.com/acme/shop-api title="Shop"
+	@test -n "$(module)" || (echo "usage: make rename module=<module path> [name=<name>] [title=<title>]" && exit 1)
+	go run ./scripts/rename -module "$(module)" -name "$(name)" -title "$(title)"
+
 ## ---------- quality
 
 .PHONY: fmt
