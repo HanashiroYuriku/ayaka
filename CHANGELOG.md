@@ -9,6 +9,24 @@ All notable changes to this template are documented here. The format follows
 | 2.x | `main` | Active |
 | 1.x | `v1` | Maintenance only (critical fixes) |
 
+## [2.3.0] - 2026-12-26
+
+### Added
+- `scripts/rename` (`make rename`): turn the template into a new project by changing the
+  module path and project name everywhere, with a dry run and a build check.
+
+### Changed
+- Go 1.26 is the minimum version, because Go 1.25 no longer gets security fixes. CI and the
+  Docker image build with Go 1.27.
+- CI scans with the Go version the project is built with. Before, govulncheck switched to a
+  newer Go by itself and hid vulnerabilities in the standard library.
+- Upgrade Go modules, GitHub Actions, golangci-lint (v2.16), swag and Alpine (3.25).
+- The Docker image runs as the user `app` instead of a user named after the project.
+
+### Fixed
+- `.gitignore` only ignores the binary in the project root, not every directory with the
+  same name.
+
 ## [2.2.0] - 2026-12-26
 
 ### Security
@@ -126,6 +144,7 @@ The original template, kept on the `v1` branch.
 - Transaction manager, pagination types, audit log entity.
 - Docker, Docker Compose and GitHub Actions CI.
 
+[2.3.0]: ../../compare/v2.2.0...v2.3.0
 [2.2.0]: ../../compare/v2.1.0...v2.2.0
 [2.1.0]: ../../compare/v2.0.0...v2.1.0
 [2.0.0]: ../../compare/v1.0.0...v2.0.0

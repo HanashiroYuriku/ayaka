@@ -8,7 +8,7 @@ Ayaka is a production-ready backend API template written in Go, following Clean 
 
 ## Technical Specifications
 
-* **Language:** [Go](https://go.dev/) 1.25
+* **Language:** [Go](https://go.dev/) 1.26+
 * **Web Framework:** [Fiber v2](https://gofiber.io/)
 * **Database:** PostgreSQL + [GORM](https://gorm.io/)
 * **Migrations:** [goose](https://github.com/pressly/goose) (SQL files embedded in the binary)
@@ -217,10 +217,24 @@ go run . tokens prune            # delete expired/revoked/used tokens (schedule 
 ### CORS
 The browser origins in `CORS_ALLOWED_ORIGINS` may call the API with methods `GET, POST, PUT, PATCH, DELETE, OPTIONS` and headers `Authorization, Content-Type, Accept, Accept-Language, X-Request-ID, X-Tenant-ID, Idempotency-Key`; `X-Request-ID` is exposed to the client. `*` is rejected outside development.
 
+## Start a New Project From This Template
+
+```bash
+git clone https://github.com/HanashiroYuriku/ayaka.git shop-api && cd shop-api
+go run ./scripts/rename -module github.com/acme/shop-api -title "Shop" -dry-run   # preview
+go run ./scripts/rename -module github.com/acme/shop-api -title "Shop"
+```
+
+This changes the module path in every import and the project name in the configuration, database and container names, CLI, Docker files, Swagger docs and this README, then checks that the project builds. It works on Windows without `make` (with it: `make rename module=... title="Shop"`).
+
+* `-name` sets the binary, database and container name (default: the last part of the module path).
+* It refuses to run with uncommitted changes, so `git checkout .` undoes it.
+* `.env`, `CHANGELOG.md`, `LICENSE` and the credits below are left alone. Afterwards, change the ASCII banner in `cmd/server.go` and delete `scripts/rename`.
+
 ## Getting Started (Local Development)
 
 ### 1. Prerequisites
-Go 1.25+, PostgreSQL 14+ and `make` (on Windows: Git Bash/WSL, or `choco install make`).
+Go 1.26+, PostgreSQL 14+ and `make` (on Windows: Git Bash/WSL, or `choco install make`).
 
 ### 2. Configure
 ```bash
@@ -329,7 +343,7 @@ If you started from the earlier version of this template:
 * **Hanashiro Yuriku | Dionisius Geovanni Caesario**
 * **Gemini** - *AI Pair Programmer*
   Served as a technical consultant and coding assistant, providing architectural insights and collaborative debugging throughout the development journey.
-* **Claude (Anthropic, Claude Opus 5.5)** - *AI Pair Programmer*
+* **Claude (Anthropic)** - *AI Pair Programmer*
   Reviewed the template and implemented the production-readiness overhaul: transport-agnostic error model, auth module, SQL migrations, structured request logging, security middleware, test suite, and the Docker/CI/Makefile developer workflow.
 
   **Disclaimer:** *The names Ayaka used in this architectural blueprint are inspired by characters from Genshin Impact. This project is open-source, purely for personal/educational purposes, and is not affiliated with, endorsed, or sponsored by HoYoverse/Cognosphere.*
