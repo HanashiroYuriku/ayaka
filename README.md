@@ -131,6 +131,10 @@ bootstrap.go:  DB + Fiber + container + routes ─► App (lifecycle: run & grac
 | POST | `/api/v1/auth/email/resend` | – | Resend the verification email |
 | GET | `/api/v1/users/me` | Bearer | Current user profile |
 | GET | `/api/v1/users?page=1&pageSize=10` | Bearer (admin) | Paginated user list (default page size 10, max 100) |
+| GET | `/api/v1/users/:id` | Bearer (admin) | One user |
+| PUT | `/api/v1/users/:id/role` | Bearer (admin) | Change the role: `{ "role": "manager" }` |
+| POST | `/api/v1/users/:id/disable` | Bearer (admin) | Block login and revoke every session of the user |
+| POST | `/api/v1/users/:id/enable` | Bearer (admin) | Allow login again |
 
 ### Response envelope
 
@@ -206,6 +210,14 @@ Registration sends a verification link; forgot-password sends a reset link. Link
 
 ### Roles
 `admin`, `manager`, `cashier` and `user` (the same set the Sandrone frontend uses in `src/config/roles.ts`). New accounts get `user`. Protect routes with `middleware.RequireRole(...)`; a signed-in user without the role gets `403 FORBIDDEN`. A role change applies from the user's next login or token refresh.
+
+### Managing users
+Admins list, view, disable and enable users and change roles under `/api/v1/users`. User responses carry `disabled`.
+
+* A disabled user cannot sign in (`403`, code `ACCOUNT_DISABLED`, only after a correct password) or refresh, and is signed out everywhere. Access tokens already issued stay valid until they expire (`JWT_ACCESS_EXPIRED`).
+* That does not apply to changing users: these actions read the admin's role and status from the database again, so a demoted or disabled admin loses them at once (`403`, `PERMISSION_DENIED`).
+* Admins cannot change their own role or status (`403`, `CANNOT_MODIFY_SELF`). Together with the check above, this always leaves at least one active admin. The `user set-role` command is meant for operators and skips these rules.
+* Every change is logged with the admin (`user_id`) and the target (`target_user_id`).
 
 ### Admin and maintenance commands
 ```bash

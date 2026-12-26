@@ -161,3 +161,15 @@ Use this table to document manual / QA test scenarios per module.
 | **AUTH-15** | Account lockout | Login with a wrong password `AUTH_MAX_FAILED_LOGINS` times, then with the correct one | `429` until `AUTH_LOCKOUT_DURATION` passes | [ ] |
 | **AUTH-16** | Change password | `PUT /api/v1/auth/password` with a wrong, then the correct current password | `422` with `errorField.currentPassword`, then `200`; existing refresh tokens `401` | [ ] |
 | **AUTH-17** | Indonesian messages | Repeat AUTH-04 with header `Accept-Language: id` | `401`, same code `INVALID_CREDENTIALS`, message `Email atau password salah.`, header `Content-Language: id` | [ ] |
+
+### Example — **Module: User administration**
+
+| ID | Test Scenario | Test Steps | Expected Result | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| **USER-01** | Change a role | As admin, `PUT /api/v1/users/:id/role` with `{"role":"manager"}`; the user refreshes and calls `/users/me` | `200`, `role: manager` | [ ] |
+| **USER-02** | Unknown role | Same with `{"role":"superuser"}` | `422`, `errorField.role` | [ ] |
+| **USER-03** | Disable a user | `POST /api/v1/users/:id/disable`, then login and refresh as that user | `200`; login `403` `ACCOUNT_DISABLED`, refresh `401` | [ ] |
+| **USER-04** | Enable a user | `POST /api/v1/users/:id/enable`, then login | `200`, login `200` | [ ] |
+| **USER-05** | Own account | As admin, disable or change the role of your own ID | `403` `CANNOT_MODIFY_SELF` | [ ] |
+| **USER-06** | Former admin | Demote admin B, then use the access token B already had to disable someone | `403` `PERMISSION_DENIED` | [ ] |
+| **USER-07** | Not an admin | Call any of these endpoints as a `user` | `403` `PERMISSION_DENIED` | [ ] |

@@ -9,6 +9,20 @@ All notable changes to this template are documented here. The format follows
 | 2.x | `main` | Active |
 | 1.x | `v1` | Maintenance only (critical fixes) |
 
+## [2.4.0] - 2026-12-26
+
+### Added
+- User administration for admins: `GET /users/:id`, `PUT /users/:id/role`,
+  `POST /users/:id/disable` and `POST /users/:id/enable`
+  (migration `20261226000000_add_user_disabled_at`).
+- `disabled` on user responses, and the error codes `ACCOUNT_DISABLED` and
+  `CANNOT_MODIFY_SELF`.
+- Disabled users cannot sign in or refresh, and are signed out everywhere.
+
+### Security
+- Actions on other users check the admin's current role and status in the database, so an
+  access token issued before a demotion or suspension cannot be used for them.
+
 ## [2.3.0] - 2026-12-26
 
 ### Added
@@ -144,6 +158,7 @@ The original template, kept on the `v1` branch.
 - Transaction manager, pagination types, audit log entity.
 - Docker, Docker Compose and GitHub Actions CI.
 
+[2.4.0]: ../../compare/v2.3.0...v2.4.0
 [2.3.0]: ../../compare/v2.2.0...v2.3.0
 [2.2.0]: ../../compare/v2.1.0...v2.2.0
 [2.1.0]: ../../compare/v2.0.0...v2.1.0
