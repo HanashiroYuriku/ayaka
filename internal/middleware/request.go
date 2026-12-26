@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"be-ayaka/pkg/generateid"
+	"be-ayaka/pkg/locale"
 	"be-ayaka/pkg/logger"
 
 	"github.com/gofiber/fiber/v2"
@@ -75,4 +76,16 @@ func Recover() fiber.Handler {
 			)
 		},
 	})
+}
+
+// Locale picks the response language from Accept-Language (en, id; default en),
+// stores it in the request context and announces it with Content-Language.
+func Locale() fiber.Handler {
+	return func(c *fiber.Ctx) error {
+		loc := locale.Negotiate(c.Get(fiber.HeaderAcceptLanguage))
+		c.SetUserContext(locale.WithContext(c.UserContext(), loc))
+		c.Set(fiber.HeaderContentLanguage, loc)
+		c.Vary(fiber.HeaderAcceptLanguage)
+		return c.Next()
+	}
 }

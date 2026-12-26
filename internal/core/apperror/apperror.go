@@ -23,22 +23,27 @@ const (
 	KindTooManyRequests
 )
 
+// defaultMessages are user-facing (shown by the frontend), in English. The
+// delivery layer translates them by Kind or Code (see internal/i18n).
 var defaultMessages = map[Kind]string{
-	KindInternal:        "internal server error",
-	KindBadRequest:      "bad request",
-	KindValidation:      "validation failed",
-	KindUnauthorized:    "unauthorized",
-	KindForbidden:       "forbidden",
-	KindNotFound:        "resource not found",
-	KindConflict:        "resource conflict",
-	KindTooManyRequests: "too many requests",
+	KindInternal:        "Something went wrong. Please try again later.",
+	KindBadRequest:      "The request is invalid.",
+	KindValidation:      "Validation failed",
+	KindUnauthorized:    "Please sign in to continue.",
+	KindForbidden:       "You don't have permission to do this.",
+	KindNotFound:        "The requested data was not found.",
+	KindConflict:        "This data conflicts with existing data.",
+	KindTooManyRequests: "Too many requests. Please try again later.",
 }
 
 func (k Kind) String() string { return defaultMessages[k] }
 
 // Error is the single error type used across the application.
 type Error struct {
-	Kind    Kind
+	Kind Kind
+	// Code is an optional, stable, machine-readable reason (e.g. INVALID_CREDENTIALS)
+	// that clients can react to and that keys message translations.
+	Code    string
 	Message string
 	// Fields holds per-field details (e.g. validation errors), keyed by field name.
 	Fields map[string]string
@@ -67,7 +72,7 @@ func (e *Error) PublicMessage() string {
 
 func (e *Error) Unwrap() error { return e.Err }
 
-// Is makes errors.Is match on Kind (and Message, when the target has one).
+// Is makes errors.Is match on Kind (and on Code and Message, when the target has them).
 // This lets callers check either a broad category:
 //
 //	errors.Is(err, apperror.ErrNotFound)
@@ -80,7 +85,16 @@ func (e *Error) Is(target error) bool {
 	if !ok {
 		return false
 	}
-	return e.Kind == t.Kind && (t.Message == "" || e.Message == t.Message)
+	return e.Kind == t.Kind &&
+		(t.Code == "" || e.Code == t.Code) &&
+		(t.Message == "" || e.Message == t.Message)
+}
+
+// WithCode returns a copy of the error with the given code.
+func (e *Error) WithCode(code string) *Error {
+	cp := *e
+	cp.Code = code
+	return &cp
 }
 
 // WithFields returns a copy of the error with the given field details attached.
@@ -119,7 +133,7 @@ func NotFound(message string) *Error     { return New(KindNotFound, message) }
 func Conflict(message string) *Error     { return New(KindConflict, message) }
 func TooManyRequests(msg string) *Error  { return New(KindTooManyRequests, msg) }
 func Validation(f map[string]string) *Error {
-	return &Error{Kind: KindValidation, Fields: maps.Clone(f)}
+	return &Error{Kind: KindValidation, Code: CodeValidationFailed, Fields: maps.Clone(f)}
 }
 
 // As extracts an *Error from err. Unknown errors are reported as internal errors.

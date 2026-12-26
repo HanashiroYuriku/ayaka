@@ -1,9 +1,9 @@
 package http
 
 import (
-	"be-ayaka/internal/core/apperror"
 	"be-ayaka/internal/core/service"
 	"be-ayaka/internal/delivery/http/dto"
+	"be-ayaka/internal/i18n"
 	"be-ayaka/internal/middleware"
 	"be-ayaka/pkg/response"
 	"be-ayaka/pkg/validator"
@@ -34,7 +34,7 @@ func NewUserHandler(users service.UserService, v validator.Validator) *UserHandl
 func (h *UserHandler) GetMe(c *fiber.Ctx) error {
 	userID, ok := middleware.UserID(c)
 	if !ok {
-		return apperror.ErrUnauthorized
+		return middleware.ErrAuthRequired
 	}
 
 	profile, err := h.users.GetProfile(c.UserContext(), userID)
@@ -42,7 +42,7 @@ func (h *UserHandler) GetMe(c *fiber.Ctx) error {
 		return err
 	}
 
-	return c.JSON(response.Success("profile retrieved", dto.NewUserResponse(*profile), middleware.RequestID(c)))
+	return c.JSON(response.Success(msg(c, i18n.MsgProfileRetrieved), dto.NewUserResponse(*profile), middleware.RequestID(c)))
 }
 
 // List returns a paginated list of users (admin only).
@@ -71,5 +71,5 @@ func (h *UserHandler) List(c *fiber.Ctx) error {
 	}
 
 	items, meta := dto.NewPaginated(page, dto.NewUserResponse)
-	return c.JSON(response.SuccessWithMeta("users retrieved", items, meta, middleware.RequestID(c)))
+	return c.JSON(response.SuccessWithMeta(msg(c, i18n.MsgUsersRetrieved), items, meta, middleware.RequestID(c)))
 }

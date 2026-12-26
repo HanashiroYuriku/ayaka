@@ -19,10 +19,10 @@ import (
 var (
 	// ErrInvalidCredentials is deliberately generic so it does not reveal
 	// whether the email exists.
-	ErrInvalidCredentials = apperror.Unauthorized("invalid email or password")
-	ErrInvalidToken       = apperror.Unauthorized("invalid or expired token")
-	ErrAccountLocked      = apperror.TooManyRequests("too many failed login attempts, please try again later")
-	ErrEmailNotVerified   = apperror.Forbidden("email address is not verified")
+	ErrInvalidCredentials = apperror.Unauthorized("Incorrect email or password.").WithCode(apperror.CodeInvalidCredentials)
+	ErrInvalidToken       = apperror.Unauthorized("Your session is invalid or has expired. Please sign in again.").WithCode(apperror.CodeInvalidToken)
+	ErrAccountLocked      = apperror.TooManyRequests("Too many failed sign-in attempts. Please try again later.").WithCode(apperror.CodeAccountLocked)
+	ErrEmailNotVerified   = apperror.Forbidden("Please verify your email address before signing in.").WithCode(apperror.CodeEmailNotVerified)
 )
 
 // AuthConfig holds the security settings of the auth flows.

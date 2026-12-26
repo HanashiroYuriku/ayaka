@@ -19,7 +19,7 @@ func translate(err error, notFound *apperror.Error, conflict *apperror.Error) er
 	case errors.Is(err, gorm.ErrDuplicatedKey):
 		return conflict.Wrap(err)
 	case errors.Is(err, gorm.ErrForeignKeyViolated):
-		return apperror.Conflict("related resource constraint violated").Wrap(err)
+		return apperror.Conflict("This data is still in use or refers to missing data.").WithCode(apperror.CodeConstraintViolation).Wrap(err)
 	default:
 		return apperror.Internal(err)
 	}

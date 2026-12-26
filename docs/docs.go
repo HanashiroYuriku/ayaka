@@ -921,6 +921,11 @@ const docTemplate = `{
         "response.Response": {
             "type": "object",
             "properties": {
+                "code": {
+                    "description": "Code is a finer, machine-readable reason on errors (e.g. INVALID_CREDENTIALS).",
+                    "type": "string",
+                    "example": "INVALID_CREDENTIALS"
+                },
                 "data": {},
                 "errorField": {
                     "type": "object",

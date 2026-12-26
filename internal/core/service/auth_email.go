@@ -14,7 +14,8 @@ import (
 	"be-ayaka/pkg/securetoken"
 )
 
-var ErrInvalidVerificationToken = apperror.BadRequest("invalid or expired email verification token")
+var ErrInvalidVerificationToken = apperror.BadRequest("This verification link is invalid or has expired. Please request a new one.").
+	WithCode(apperror.CodeInvalidVerificationToken)
 
 // VerifyEmail confirms the email address using the token from the email.
 func (s *authService) VerifyEmail(ctx context.Context, token string) error {

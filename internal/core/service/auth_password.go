@@ -12,11 +12,13 @@ import (
 )
 
 var (
-	ErrWrongCurrentPassword = apperror.New(apperror.KindValidation, "current password is incorrect").
-				WithFields(map[string]string{"currentPassword": "Current password is incorrect"})
-	ErrSamePassword = apperror.New(apperror.KindValidation, "new password must be different").
-			WithFields(map[string]string{"newPassword": "New password must be different from the current password"})
-	ErrInvalidResetToken = apperror.BadRequest("invalid or expired password reset token")
+	ErrWrongCurrentPassword = apperror.New(apperror.KindValidation, "Current password is incorrect.").
+				WithCode(apperror.CodeInvalidCurrentPassword).
+				WithFields(map[string]string{"currentPassword": "Current password is incorrect."})
+	ErrSamePassword = apperror.New(apperror.KindValidation, "The new password must be different from the current one.").
+			WithCode(apperror.CodeSamePassword).
+			WithFields(map[string]string{"newPassword": "The new password must be different from the current one."})
+	ErrInvalidResetToken = apperror.BadRequest("This password reset link is invalid or has expired. Please request a new one.").WithCode(apperror.CodeInvalidResetToken)
 )
 
 // ChangePassword updates the password of a logged-in user and signs out every

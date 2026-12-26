@@ -32,7 +32,7 @@ func TestWrap_KeepsCauseButHidesItPublicly(t *testing.T) {
 	err := apperror.ErrInternal.Wrap(cause)
 
 	assert.ErrorIs(t, err, cause)
-	assert.Equal(t, "internal server error", err.PublicMessage())
+	assert.Equal(t, "Something went wrong. Please try again later.", err.PublicMessage())
 	assert.Contains(t, err.Error(), "connection refused")
 }
 
@@ -47,5 +47,17 @@ func TestAs_UnknownErrorBecomesInternal(t *testing.T) {
 	err := apperror.As(errors.New("boom"))
 
 	assert.Equal(t, apperror.KindInternal, err.Kind)
-	assert.Equal(t, "internal server error", err.PublicMessage())
+	assert.Equal(t, "Something went wrong. Please try again later.", err.PublicMessage())
+}
+
+func TestCode_IsCarriedAndMatched(t *testing.T) {
+	sentinel := apperror.Unauthorized("Incorrect email or password.").WithCode(apperror.CodeInvalidCredentials)
+
+	err := fmt.Errorf("login: %w", sentinel.Wrap(errors.New("bcrypt mismatch")))
+
+	assert.ErrorIs(t, err, sentinel)
+	assert.ErrorIs(t, err, apperror.ErrUnauthorized)
+	assert.Equal(t, apperror.CodeInvalidCredentials, apperror.As(err).Code)
+	assert.NotErrorIs(t, err, apperror.Unauthorized("Incorrect email or password.").WithCode("OTHER"))
+	assert.Equal(t, apperror.CodeValidationFailed, apperror.Validation(nil).Code)
 }

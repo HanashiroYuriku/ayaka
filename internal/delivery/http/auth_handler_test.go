@@ -113,7 +113,8 @@ func (s *AuthHandlerSuite) TestRegister_InternalError_HidesDetails() {
 
 	s.Equal(fiber.StatusInternalServerError, resp.StatusCode)
 	body := testingutils.DecodeResponse(s.T(), resp)
-	s.Equal("internal server error", body.Message)
+	s.Equal(apperror.KindInternal.String(), body.Message)
+	s.Empty(body.Code)
 	s.NotContains(body.Message, "pq:")
 }
 
@@ -150,7 +151,9 @@ func (s *AuthHandlerSuite) TestLogin_InvalidCredentials_Returns401() {
 	s.Require().NoError(err)
 
 	s.Equal(fiber.StatusUnauthorized, resp.StatusCode)
-	s.Equal("invalid email or password", testingutils.DecodeResponse(s.T(), resp).Message)
+	body := testingutils.DecodeResponse(s.T(), resp)
+	s.Equal(apperror.CodeInvalidCredentials, body.Code)
+	s.Equal("Incorrect email or password.", body.Message)
 }
 
 // ============================================================ Refresh
@@ -219,7 +222,7 @@ func (s *AuthHandlerSuite) TestForgotPassword_AlwaysGenericResponse() {
 	s.Require().NoError(err)
 
 	s.Equal(fiber.StatusOK, resp.StatusCode)
-	s.Equal("if the email is registered, a message has been sent", testingutils.DecodeResponse(s.T(), resp).Message)
+	s.Equal("If the email is registered, we've sent a message to it.", testingutils.DecodeResponse(s.T(), resp).Message)
 }
 
 func (s *AuthHandlerSuite) TestResetPassword_InvalidToken_Returns400() {

@@ -139,7 +139,7 @@ func TestRecover_PanicBecomes500(t *testing.T) {
 
 	assert.Equal(t, fiber.StatusInternalServerError, resp.StatusCode)
 	body := testingutils.DecodeResponse(t, resp)
-	assert.Equal(t, "internal server error", body.Message)
+	assert.Equal(t, "Something went wrong. Please try again later.", body.Message)
 	assert.Equal(t, "TEST-REQUEST-ID", body.RequestID)
 }
 
@@ -212,4 +212,45 @@ func TestErrorHandler_AddsRequestIDWhenMiddlewareDidNotRun(t *testing.T) {
 	resp, err = app.Test(testingutils.MakeJSONRequest(fiber.MethodGet, "/", nil, testingutils.WithRequestID("CLIENT-ID")))
 	require.NoError(t, err)
 	assert.Equal(t, "CLIENT-ID", testingutils.DecodeResponse(t, resp).RequestID)
+}
+
+// ============================================================ Localized errors
+
+func TestErrorHandler_LocalizesByAcceptLanguage(t *testing.T) {
+	app := testingutils.NewTestApp()
+	invalid := apperror.Unauthorized("Incorrect email or password.").WithCode(apperror.CodeInvalidCredentials)
+	app.Get("/login", func(*fiber.Ctx) error { return invalid })
+
+	tests := []struct{ acceptLanguage, lang, message string }{
+		{"", "en", "Incorrect email or password."},
+		{"id-ID,id;q=0.9,en;q=0.8", "id", "Email atau password salah."},
+		{"fr-FR", "en", "Incorrect email or password."},
+	}
+	for _, tt := range tests {
+		req := testingutils.MakeJSONRequest(fiber.MethodGet, "/login", nil)
+		if tt.acceptLanguage != "" {
+			req.Header.Set(fiber.HeaderAcceptLanguage, tt.acceptLanguage)
+		}
+		resp, err := app.Test(req)
+		require.NoError(t, err)
+
+		assert.Equal(t, tt.lang, resp.Header.Get(fiber.HeaderContentLanguage))
+		assert.Contains(t, resp.Header.Get(fiber.HeaderVary), "Accept-Language")
+		body := testingutils.DecodeResponse(t, resp)
+		assert.Equal(t, apperror.CodeInvalidCredentials, body.Code, "code never changes with language")
+		assert.Equal(t, tt.message, body.Message, tt.acceptLanguage)
+	}
+}
+
+func TestUnknownRoute_LocalizedWithCode(t *testing.T) {
+	app := testingutils.NewTestApp()
+	req := testingutils.MakeJSONRequest(fiber.MethodGet, "/nope", nil)
+	req.Header.Set(fiber.HeaderAcceptLanguage, "id")
+
+	resp, err := app.Test(req)
+	require.NoError(t, err)
+
+	body := testingutils.DecodeResponse(t, resp)
+	assert.Equal(t, "ROUTE_NOT_FOUND", body.Code)
+	assert.Equal(t, "Endpoint yang diminta tidak ada.", body.Message)
 }

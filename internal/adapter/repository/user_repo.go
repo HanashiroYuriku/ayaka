@@ -12,8 +12,8 @@ import (
 )
 
 var (
-	ErrUserNotFound = apperror.NotFound("user not found")
-	ErrUserConflict = apperror.Conflict("username or email already exists")
+	ErrUserNotFound = apperror.NotFound("User not found.").WithCode(apperror.CodeUserNotFound)
+	ErrUserConflict = apperror.Conflict("A user with this username or email already exists.").WithCode(apperror.CodeUserAlreadyExists)
 )
 
 // UserRepo implements port.UserRepository with GORM.

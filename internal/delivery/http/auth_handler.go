@@ -1,10 +1,10 @@
 package http
 
 import (
-	"be-ayaka/internal/core/apperror"
 	"be-ayaka/internal/core/model"
 	"be-ayaka/internal/core/service"
 	"be-ayaka/internal/delivery/http/dto"
+	"be-ayaka/internal/i18n"
 	"be-ayaka/internal/middleware"
 	"be-ayaka/pkg/logger"
 	"be-ayaka/pkg/response"
@@ -12,9 +12,6 @@ import (
 
 	"github.com/gofiber/fiber/v2"
 )
-
-// Generic message for endpoints that must not reveal whether an email exists.
-const msgEmailSentIfExists = "if the email is registered, a message has been sent"
 
 type AuthHandler struct {
 	auth      service.AuthService
@@ -52,7 +49,7 @@ func (h *AuthHandler) Register(c *fiber.Ctx) error {
 
 	logger.FromContext(c.UserContext()).Info("user registered", "user_id", user.ID)
 	return c.Status(fiber.StatusCreated).JSON(
-		response.Success("user registered successfully, please verify your email", dto.NewUserResponse(*user), middleware.RequestID(c)),
+		response.Success(msg(c, i18n.MsgRegistered), dto.NewUserResponse(*user), middleware.RequestID(c)),
 	)
 }
 
@@ -81,7 +78,7 @@ func (h *AuthHandler) Login(c *fiber.Ctx) error {
 		return err
 	}
 
-	return c.JSON(response.Success("login successful", dto.NewTokenResponse(tokens), middleware.RequestID(c)))
+	return c.JSON(response.Success(msg(c, i18n.MsgLoggedIn), dto.NewTokenResponse(tokens), middleware.RequestID(c)))
 }
 
 // Refresh rotates the refresh token and issues a new token pair.
@@ -107,7 +104,7 @@ func (h *AuthHandler) Refresh(c *fiber.Ctx) error {
 		return err
 	}
 
-	return c.JSON(response.Success("token refreshed", dto.NewTokenResponse(tokens), middleware.RequestID(c)))
+	return c.JSON(response.Success(msg(c, i18n.MsgTokenRefreshed), dto.NewTokenResponse(tokens), middleware.RequestID(c)))
 }
 
 // Logout ends the session of the given refresh token.
@@ -129,7 +126,7 @@ func (h *AuthHandler) Logout(c *fiber.Ctx) error {
 	if err := h.auth.Logout(c.UserContext(), req.RefreshToken); err != nil {
 		return err
 	}
-	return c.JSON(response.Success("logged out", nil, middleware.RequestID(c)))
+	return c.JSON(response.Success(msg(c, i18n.MsgLoggedOut), nil, middleware.RequestID(c)))
 }
 
 // LogoutAll ends every session of the authenticated user.
@@ -145,12 +142,12 @@ func (h *AuthHandler) Logout(c *fiber.Ctx) error {
 func (h *AuthHandler) LogoutAll(c *fiber.Ctx) error {
 	userID, ok := middleware.UserID(c)
 	if !ok {
-		return apperror.ErrUnauthorized
+		return middleware.ErrAuthRequired
 	}
 	if err := h.auth.LogoutAll(c.UserContext(), userID); err != nil {
 		return err
 	}
-	return c.JSON(response.Success("logged out from all devices", nil, middleware.RequestID(c)))
+	return c.JSON(response.Success(msg(c, i18n.MsgLoggedOutAll), nil, middleware.RequestID(c)))
 }
 
 // ChangePassword changes the password of the authenticated user.
@@ -169,7 +166,7 @@ func (h *AuthHandler) LogoutAll(c *fiber.Ctx) error {
 func (h *AuthHandler) ChangePassword(c *fiber.Ctx) error {
 	userID, ok := middleware.UserID(c)
 	if !ok {
-		return apperror.ErrUnauthorized
+		return middleware.ErrAuthRequired
 	}
 	var req dto.ChangePasswordRequest
 	if err := bindBody(c, h.validator, &req); err != nil {
@@ -182,7 +179,7 @@ func (h *AuthHandler) ChangePassword(c *fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	return c.JSON(response.Success("password changed, please log in again", nil, middleware.RequestID(c)))
+	return c.JSON(response.Success(msg(c, i18n.MsgPasswordChanged), nil, middleware.RequestID(c)))
 }
 
 // ForgotPassword emails a password reset link.
@@ -205,7 +202,7 @@ func (h *AuthHandler) ForgotPassword(c *fiber.Ctx) error {
 	if err := h.auth.RequestPasswordReset(c.UserContext(), req.Email); err != nil {
 		return err
 	}
-	return c.JSON(response.Success(msgEmailSentIfExists, nil, middleware.RequestID(c)))
+	return c.JSON(response.Success(msg(c, i18n.MsgEmailSentIfExists), nil, middleware.RequestID(c)))
 }
 
 // ResetPassword sets a new password using the token from the email.
@@ -229,7 +226,7 @@ func (h *AuthHandler) ResetPassword(c *fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	return c.JSON(response.Success("password has been reset, please log in", nil, middleware.RequestID(c)))
+	return c.JSON(response.Success(msg(c, i18n.MsgPasswordReset), nil, middleware.RequestID(c)))
 }
 
 // VerifyEmail confirms the email address.
@@ -251,7 +248,7 @@ func (h *AuthHandler) VerifyEmail(c *fiber.Ctx) error {
 	if err := h.auth.VerifyEmail(c.UserContext(), req.Token); err != nil {
 		return err
 	}
-	return c.JSON(response.Success("email verified", nil, middleware.RequestID(c)))
+	return c.JSON(response.Success(msg(c, i18n.MsgEmailVerified), nil, middleware.RequestID(c)))
 }
 
 // ResendVerification sends a new verification email.
@@ -274,7 +271,7 @@ func (h *AuthHandler) ResendVerification(c *fiber.Ctx) error {
 	if err := h.auth.ResendVerification(c.UserContext(), req.Email); err != nil {
 		return err
 	}
-	return c.JSON(response.Success(msgEmailSentIfExists, nil, middleware.RequestID(c)))
+	return c.JSON(response.Success(msg(c, i18n.MsgEmailSentIfExists), nil, middleware.RequestID(c)))
 }
 
 func clientInfo(c *fiber.Ctx) model.ClientInfo {

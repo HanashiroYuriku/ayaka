@@ -43,8 +43,8 @@ func TestParse_Expired(t *testing.T) {
 
 	p.now = time.Now
 	_, err = p.Parse(tok)
-	require.ErrorIs(t, err, apperror.ErrUnauthorized)
-	assert.Equal(t, "token expired", apperror.As(err).PublicMessage())
+	require.ErrorIs(t, err, ErrTokenExpired)
+	assert.Equal(t, apperror.CodeTokenExpired, apperror.As(err).Code)
 }
 
 func TestParse_RejectsTamperedForeignAndWrongType(t *testing.T) {

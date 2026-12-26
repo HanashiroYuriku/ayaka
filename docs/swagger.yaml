@@ -165,6 +165,10 @@ definitions:
     type: object
   response.Response:
     properties:
+      code:
+        description: Code is a finer, machine-readable reason on errors (e.g. INVALID_CREDENTIALS).
+        example: INVALID_CREDENTIALS
+        type: string
       data: {}
       errorField:
         additionalProperties:

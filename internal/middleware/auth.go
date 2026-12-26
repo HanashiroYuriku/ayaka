@@ -14,8 +14,9 @@ import (
 )
 
 var (
-	errMissingToken = apperror.Unauthorized("missing or malformed bearer token")
-	errForbidden    = apperror.Forbidden("you do not have permission to access this resource")
+	// ErrAuthRequired is returned when a route needs a signed-in user.
+	ErrAuthRequired = apperror.Unauthorized("Please sign in to continue.").WithCode(apperror.CodeAuthRequired)
+	errForbidden    = apperror.Forbidden("You don't have permission to do this.").WithCode(apperror.CodePermissionDenied)
 )
 
 // RequireAuth verifies the Bearer access token and stores the identity on the request.
@@ -23,7 +24,7 @@ func RequireAuth(tokens port.AccessTokenProvider) fiber.Handler {
 	return func(c *fiber.Ctx) error {
 		scheme, token, ok := strings.Cut(c.Get(fiber.HeaderAuthorization), " ")
 		if !ok || !strings.EqualFold(scheme, "Bearer") || strings.TrimSpace(token) == "" {
-			return errMissingToken
+			return ErrAuthRequired
 		}
 
 		claims, err := tokens.Parse(strings.TrimSpace(token))
@@ -46,7 +47,7 @@ func RequireRole(roles ...entity.Role) fiber.Handler {
 	return func(c *fiber.Ctx) error {
 		role, ok := Role(c)
 		if !ok {
-			return errMissingToken
+			return ErrAuthRequired
 		}
 		if !slices.Contains(roles, role) {
 			return errForbidden

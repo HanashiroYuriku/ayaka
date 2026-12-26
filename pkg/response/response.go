@@ -22,7 +22,9 @@ func (s Status) String() string { return string(s) }
 
 // Response is the standard envelope for all API responses.
 type Response struct {
-	Status     string            `json:"status" example:"SUCCESS"`
+	Status string `json:"status" example:"SUCCESS"`
+	// Code is a finer, machine-readable reason on errors (e.g. INVALID_CREDENTIALS).
+	Code       string            `json:"code,omitempty" example:"INVALID_CREDENTIALS"`
 	Message    string            `json:"message" example:"OK"`
 	Data       any               `json:"data,omitempty"`
 	Meta       any               `json:"meta,omitempty"`
@@ -42,9 +44,9 @@ func SuccessWithMeta(message string, data, meta any, requestID string) Response 
 	return r
 }
 
-// Error builds an error response. fields may be nil.
-func Error(status Status, message string, fields map[string]string, requestID string) Response {
-	return Response{Status: status.String(), Message: message, ErrorField: fields, RequestID: requestID}
+// Error builds an error response. code and fields may be empty.
+func Error(status Status, code, message string, fields map[string]string, requestID string) Response {
+	return Response{Status: status.String(), Code: code, Message: message, ErrorField: fields, RequestID: requestID}
 }
 
 // StatusFromHTTP maps an HTTP status code to the envelope status.

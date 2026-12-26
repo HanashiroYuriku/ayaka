@@ -23,6 +23,7 @@ func NewTestApp() *fiber.App {
 	app.Use(
 		middleware.RequestIDMiddleware(),
 		middleware.RequestContext(slog.New(slog.DiscardHandler)),
+		middleware.Locale(),
 		middleware.Recover(),
 	)
 	return app

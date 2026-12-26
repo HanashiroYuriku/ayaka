@@ -39,7 +39,7 @@ func RateLimit(max int, window time.Duration) fiber.Handler {
 		Max:        max,
 		Expiration: window,
 		LimitReached: func(*fiber.Ctx) error {
-			return apperror.TooManyRequests("too many requests, please try again later")
+			return apperror.TooManyRequests("Too many requests. Please try again later.").WithCode(apperror.CodeRateLimited)
 		},
 	})
 }

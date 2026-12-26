@@ -5,7 +5,9 @@ import (
 	"log/slog"
 
 	"be-ayaka/internal/core/apperror"
+	"be-ayaka/internal/i18n"
 	"be-ayaka/pkg/generateid"
+	"be-ayaka/pkg/locale"
 	"be-ayaka/pkg/logger"
 	"be-ayaka/pkg/response"
 
@@ -27,33 +29,39 @@ var kindToHTTP = map[apperror.Kind]int{
 // ErrorHandler is the Fiber ErrorHandler. Handlers simply `return err`.
 func ErrorHandler(c *fiber.Ctx, err error) error {
 	var (
-		code    int
+		status  int
+		code    string
 		message string
 		fields  map[string]string
+		loc     = locale.FromContext(c.UserContext())
 	)
 
 	var fe *fiber.Error
 	if errors.As(err, &fe) {
 		// Errors raised by Fiber itself: 404 route, 405, 413 body too large, ...
-		code, message = fe.Code, fe.Message
+		status, message = fe.Code, fe.Message
+		if httpCode, m, ok := i18n.HTTPStatus(loc, status); ok {
+			code, message = httpCode, m
+		}
 	} else {
 		ae := apperror.As(err)
-		code = kindToHTTP[ae.Kind]
-		if code == 0 {
-			code = fiber.StatusInternalServerError
+		status = kindToHTTP[ae.Kind]
+		if status == 0 {
+			status = fiber.StatusInternalServerError
 		}
-		message, fields = ae.PublicMessage(), ae.Fields
+		code = ae.Code
+		message, fields = i18n.Error(loc, ae)
 	}
 
 	log := logger.FromContext(c.UserContext())
-	if code >= fiber.StatusInternalServerError {
+	if status >= fiber.StatusInternalServerError {
 		// The cause is logged but never returned to the client.
 		log.Error("request failed", slog.Any("error", err))
 	} else {
-		log.Debug("request rejected", slog.Int("status", code), slog.Any("error", err))
+		log.Debug("request rejected", slog.Int("status", status), slog.String("code", code), slog.Any("error", err))
 	}
 
-	return c.Status(code).JSON(response.Error(response.StatusFromHTTP(code), message, fields, ensureRequestID(c)))
+	return c.Status(status).JSON(response.Error(response.StatusFromHTTP(status), code, message, fields, ensureRequestID(c)))
 }
 
 // ensureRequestID returns the request ID, assigning one when the request-ID

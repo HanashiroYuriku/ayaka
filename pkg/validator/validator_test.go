@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"be-ayaka/internal/core/apperror"
+	"be-ayaka/pkg/locale"
 	"be-ayaka/pkg/validator"
 
 	"github.com/glebarez/sqlite"
@@ -129,4 +130,31 @@ func TestValidate_NestedFieldPaths(t *testing.T) {
 	}
 	assert.NotContains(t, fields, "lines.0.sku", "valid items produce no error")
 	assert.Len(t, fields, 5)
+}
+
+func TestValidate_FieldMessagesFollowLocale(t *testing.T) {
+	v := validator.New(newDB(t))
+	payload := &registerPayload{Username: "a b", Email: "", Password: "weak"}
+
+	err := v.Validate(locale.WithContext(context.Background(), locale.Indonesian), payload)
+	require.ErrorIs(t, err, apperror.ErrValidation)
+	fields := apperror.As(err).Fields
+	assert.Equal(t, "Email wajib diisi", fields["email"])
+	assert.Equal(t, "Username hanya boleh berisi huruf, angka, garis bawah, tanda hubung, dan titik", fields["username"])
+	assert.Contains(t, fields["password"], "harus 8-64 karakter")
+
+	err = v.Validate(context.Background(), payload)
+	assert.Equal(t, "Email is a required field", apperror.As(err).Fields["email"], "default locale is English")
+}
+
+func TestValidate_UniqueHasCode(t *testing.T) {
+	db := newDB(t)
+	require.NoError(t, db.Create(&account{Email: "taken@mail.com"}).Error)
+
+	err := validator.New(db).Validate(context.Background(), &registerPayload{
+		Username: "riku", Email: "taken@mail.com", Password: "P4$$word",
+	})
+
+	require.ErrorIs(t, err, apperror.ErrConflict)
+	assert.Equal(t, apperror.CodeAlreadyExists, apperror.As(err).Code)
 }

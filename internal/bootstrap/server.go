@@ -10,7 +10,7 @@ import (
 )
 
 // NewFiber creates the Fiber app with the global middleware chain.
-// Order matters: request id -> logging/error rendering -> panic recovery -> security.
+// Order matters: request id -> logging/error rendering -> locale -> panic recovery -> security.
 func NewFiber(cfg *config.Config, log *slog.Logger) *fiber.App {
 	app := fiber.New(fiber.Config{
 		AppName:                 cfg.App.Name,
@@ -28,6 +28,7 @@ func NewFiber(cfg *config.Config, log *slog.Logger) *fiber.App {
 	app.Use(
 		middleware.RequestIDMiddleware(),
 		middleware.RequestContext(log),
+		middleware.Locale(),
 		middleware.Recover(),
 		middleware.SecurityHeaders(),
 		middleware.CORS(cfg.Server.CORSAllowedOrigins),

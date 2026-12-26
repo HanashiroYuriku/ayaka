@@ -19,6 +19,11 @@ import (
 
 const accessTokenType = "access"
 
+var (
+	ErrTokenExpired = apperror.Unauthorized("Your session has expired. Please sign in again.").WithCode(apperror.CodeTokenExpired)
+	ErrInvalidToken = apperror.Unauthorized("Your session is invalid. Please sign in again.").WithCode(apperror.CodeInvalidToken)
+)
+
 // Options configures the JWT provider.
 type Options struct {
 	Issuer string
@@ -78,18 +83,14 @@ func (p *JWTProvider) Parse(tokenStr string) (*model.TokenClaims, error) {
 		jwt.WithTimeFunc(p.now),
 	)
 	if err != nil {
-		msg := "invalid token"
 		if errors.Is(err, jwt.ErrTokenExpired) {
-			msg = "token expired"
+			return nil, ErrTokenExpired.Wrap(err)
 		}
-		return nil, apperror.Unauthorized(msg).Wrap(err)
+		return nil, ErrInvalidToken.Wrap(err)
 	}
 
-	if c.Type != accessTokenType {
-		return nil, apperror.Unauthorized("invalid token type")
-	}
-	if c.Subject == "" {
-		return nil, apperror.Unauthorized("invalid token subject")
+	if c.Type != accessTokenType || c.Subject == "" {
+		return nil, ErrInvalidToken.Wrap(fmt.Errorf("unexpected token type %q or empty subject", c.Type))
 	}
 
 	return &model.TokenClaims{

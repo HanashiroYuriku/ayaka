@@ -12,8 +12,8 @@ import (
 )
 
 var (
-	ErrTokenNotFound = apperror.NotFound("token not found")
-	errTokenConflict = apperror.Conflict("token already exists")
+	ErrTokenNotFound = apperror.NotFound("Token not found.")
+	errTokenConflict = apperror.Conflict("Token already exists.")
 )
 
 // ---------------------------------------------------------------- refresh tokens
