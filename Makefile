@@ -52,6 +52,11 @@ test: ## Run unit tests
 test-race: ## Run unit tests with the race detector (requires CGO)
 	CGO_ENABLED=1 go test -race -count=1 $(PKG)
 
+.PHONY: test-integration
+test-integration: ## Run PostgreSQL integration tests (needs TEST_DATABASE_URL)
+	@test -n "$(TEST_DATABASE_URL)" || (echo "set TEST_DATABASE_URL=postgres://user:pass@localhost:5432/postgres?sslmode=disable" && exit 1)
+	go test -tags=integration -count=1 ./internal/integration/...
+
 .PHONY: cover
 cover: ## Run tests with coverage report (coverage.html)
 	go test -count=1 -covermode=atomic -coverprofile=coverage.out $(PKG)

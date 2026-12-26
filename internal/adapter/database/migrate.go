@@ -55,3 +55,11 @@ func (m *Migrator) Down(ctx context.Context, log *slog.Logger) error {
 func (m *Migrator) Status(ctx context.Context) ([]*goose.MigrationStatus, error) {
 	return m.provider.Status(ctx)
 }
+
+// Reset rolls back every migration (used by integration tests).
+func (m *Migrator) Reset(ctx context.Context) error {
+	if _, err := m.provider.DownTo(ctx, 0); err != nil {
+		return fmt.Errorf("migrate reset: %w", err)
+	}
+	return nil
+}

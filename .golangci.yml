@@ -2,6 +2,8 @@ version: "2"
 
 run:
   timeout: 5m
+  build-tags:
+    - integration # lint the PostgreSQL integration tests too
 
 linters:
   default: standard # errcheck, govet, ineffassign, staticcheck, unused
@@ -39,6 +41,10 @@ linters:
         linters: [gosec, noctx, unparam, bodyclose]
       - path: docs/
         linters: [revive]
+      # Error code names like INVALID_CREDENTIALS are not credentials.
+      - path: internal/core/apperror/codes\.go
+        linters: [gosec]
+        text: G101
 
 formatters:
   enable:
