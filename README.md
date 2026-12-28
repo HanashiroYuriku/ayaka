@@ -2,7 +2,9 @@
 
 Ayaka is a production-ready backend API template written in Go, following Clean (Hexagonal) Architecture. It gives you authentication, structured logging, migrations, validation, consistent error handling, tests, Docker and CI out of the box, so you can start writing business logic on day one.
 
-> **Versions** — this is **v2** (`main`). The original template is **v1.0.0**, kept on the
+> **Status:** production-ready. What it does not do yet is listed under [Known Limitations](#known-limitations).
+>
+> **Versions:** this is **v2** (`main`). The original template is **v1.0.0**, kept on the
 > [`v1`](../../tree/v1) branch with its own README. v2 is not a drop-in upgrade: see
 > [CHANGELOG.md](CHANGELOG.md) and [Upgrading From the Previous Version](#upgrading-from-the-previous-version).
 
@@ -34,38 +36,35 @@ Ayaka is a production-ready backend API template written in Go, following Clean 
 9. **Pagination** — type-safe `model.Page[T]` in the core and a standard `meta` block in responses.
 10. **Graceful shutdown** — stops accepting traffic, drains in-flight requests, closes the DB pool.
 
-## Project Structure
+## Architecture
 
-```text
-be-ayaka/
-├── .github/                 # CI workflow + Dependabot
-├── cmd/                     # CLI: serve, migrate (cobra)
-├── config/                  # Config loading & validation
-├── docs/                    # Generated Swagger docs (make swag)
-├── migrations/              # SQL migrations (embedded into the binary)
-├── internal/
-│   ├── adapter/             # Infrastructure (implements core ports)
-│   │   ├── database/        # PostgreSQL connection pool + migrator
-│   │   ├── email/           # SMTP sender
-│   │   ├── repository/      # GORM repositories + TxManager
-│   │   └── token/           # JWT token provider
-│   ├── bootstrap/           # Composition root: container, server, routes, lifecycle
-│   ├── core/                # Business logic — framework agnostic
-│   │   ├── apperror/        # Application error type & kinds
-│   │   ├── entity/          # Persistent domain entities
-│   │   ├── model/           # Use-case inputs/outputs (incl. pagination)
-│   │   ├── port/            # Interfaces the core depends on
-│   │   └── service/         # Use cases
-│   ├── delivery/http/       # Fiber handlers (thin) + dto/ (request/response payloads)
-│   ├── middleware/          # Auth, roles, request context/logging, errors, security
-│   └── testingutils/        # Test helpers and mocks
-├── pkg/                     # Reusable, domain-agnostic packages (hash, logger, validator, ...)
-├── config.yaml              # Configuration with ${ENV:default} placeholders
-├── Makefile                 # Developer workflow (make help)
-└── main.go
+Ayaka follows Hexagonal Architecture: the business logic in `core` defines interfaces (ports), and the adapters around it implement them.
+
+### Dependency Direction
+
+An arrow means "imports". Helper packages in `pkg`, the configuration and minor links, such as the migration command that uses the database adapter directly, are left out.
+
+```mermaid
+flowchart TD
+    CMD["cmd<br>CLI: serve, migrate"] --> BOOT["bootstrap<br>Composition root"]
+    BOOT --> HTTP["delivery/http<br>Handlers and DTOs"]
+    BOOT --> MW["middleware<br>Auth, logging, errors"]
+    BOOT --> AD["adapter<br>PostgreSQL, SMTP, JWT"]
+    BOOT --> SVC
+
+    subgraph Core["core (no HTTP, no GORM)"]
+        SVC["service<br>Use cases"] --> PORT["port<br>Interfaces"]
+        PORT --> ENT["entity, model, apperror"]
+        SVC --> ENT
+    end
+
+    HTTP --> SVC
+    HTTP --> MW
+    MW --> PORT
+    AD -. implements .-> PORT
 ```
 
-### Request flow
+### Request Flow
 
 ```text
 HTTP ─► middleware (request id → logging/errors → recover → security → auth)
@@ -74,8 +73,6 @@ HTTP ─► middleware (request id → logging/errors → recover → security �
      ─► port interface ─► adapter (GORM / JWT / SMTP)
 errors bubble up as apperror ─► ErrorHandler ─► JSON envelope + log
 ```
-
-## Core Concepts
 
 ### Kind-based application errors (`internal/core/apperror`)
 Every error carries a **`Kind`** (what went wrong) instead of an HTTP status code (how to show it):
@@ -111,6 +108,157 @@ container.go:  repository ─► service ─► handler      (wiring)
 routes.go:     handler ─► URL + middleware            (exposure)
 bootstrap.go:  DB + Fiber + container + routes ─► App (lifecycle: run & graceful shutdown)
 ```
+
+## Project Structure
+
+```text
+be-ayaka/
+├── .github/                 # CI workflow + Dependabot
+├── cmd/                     # CLI: serve, migrate (cobra)
+├── config/                  # Config loading & validation
+├── docs/                    # Generated Swagger docs (make swag)
+├── migrations/              # SQL migrations (embedded into the binary)
+├── internal/
+│   ├── adapter/             # Infrastructure (implements core ports)
+│   │   ├── database/        # PostgreSQL connection pool + migrator
+│   │   ├── email/           # SMTP sender
+│   │   ├── repository/      # GORM repositories + TxManager
+│   │   └── token/           # JWT token provider
+│   ├── bootstrap/           # Composition root: container, server, routes, lifecycle
+│   ├── core/                # Business logic — framework agnostic
+│   │   ├── apperror/        # Application error type & kinds
+│   │   ├── entity/          # Persistent domain entities
+│   │   ├── model/           # Use-case inputs/outputs (incl. pagination)
+│   │   ├── port/            # Interfaces the core depends on
+│   │   └── service/         # Use cases
+│   ├── delivery/http/       # Fiber handlers (thin) + dto/ (request/response payloads)
+│   ├── middleware/          # Auth, roles, request context/logging, errors, security
+│   └── testingutils/        # Test helpers and mocks
+├── pkg/                     # Reusable, domain-agnostic packages (hash, logger, validator, ...)
+├── config.yaml              # Configuration with ${ENV:default} placeholders
+├── Makefile                 # Developer workflow (make help)
+└── main.go
+```
+
+## Getting Started
+
+### 1. Prerequisites
+Go 1.26+, PostgreSQL 14+ and `make` (on Windows: Git Bash/WSL, or `choco install make`).
+
+### 2. Configure
+```bash
+cp .env.sample .env   # then edit the values
+```
+`JWT_ACCESS_SECRET` is **required** and must be at least 32 characters outside `development` (`openssl rand -base64 48`). Every variable is explained in [Configuration](#configuration).
+
+### 3. Create the schema
+```bash
+createdb ayaka_db       # or create it with your favourite tool
+make migrate-up
+```
+
+### 4. Run
+```bash
+make run    # or: make dev  (hot reload)
+```
+Then open `http://localhost:8000/readyz` and `http://localhost:8000/swagger/index.html`.
+
+> Create the first admin (already verified):
+> `ADMIN_PASSWORD='S3cure!pass' make create-admin email=admin@example.com username=admin`
+>
+> With `EMAIL_DRIVER=log` (the default in development) verification and reset emails are printed to the log — copy the link from there.
+
+### Run with Docker Compose
+
+```bash
+cp .env.sample .env
+docker compose up --build    # or: make up
+```
+Compose waits for PostgreSQL to be healthy, then starts the app with `serve --migrate`, which applies pending migrations before serving traffic.
+
+## Use as a Template
+
+```bash
+git clone https://github.com/HanashiroYuriku/ayaka.git shop-api && cd shop-api
+go run ./scripts/rename -module github.com/acme/shop-api -title "Shop" -dry-run   # preview
+go run ./scripts/rename -module github.com/acme/shop-api -title "Shop"
+```
+
+This changes the module path in every import and the project name in the configuration, database and container names, CLI, Docker files, Swagger docs and this README, then checks that the project builds. It works on Windows without `make` (with it: `make rename module=... title="Shop"`).
+
+* `-name` sets the binary, database and container name (default: the last part of the module path).
+* It refuses to run with uncommitted changes, so `git checkout .` undoes it.
+* `.env`, `CHANGELOG.md`, `LICENSE` and the credits below are left alone. Afterwards, change the ASCII banner in `cmd/server.go` and delete `scripts/rename`.
+
+## Configuration
+
+Settings live in two files:
+
+| File | Purpose | What to do with it |
+| --- | --- | --- |
+| [.env.sample](.env.sample) | Template with example values for local development | Copy to `.env` and edit; never commit `.env` |
+| [config.yaml](config.yaml) | Every option, with its default as `${ENV_NAME:default}` | Read it for the advanced options; usually no edits needed |
+
+A variable without a default is empty unless you set it. Durations use Go syntax (`15m`, `168h`).
+
+### App and server
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `APP_NAME` | `Ayaka Backend` | Application name |
+| `APP_ENV` | `development` | `development`, `staging` or `production` |
+| `SERVER_PORT` | `8000` | HTTP port |
+| `CORS_ALLOWED_ORIGINS` | `http://localhost:3000` | Origins allowed to call the API, comma separated |
+| `SWAGGER_ENABLED` | `true` | Serve the Swagger UI |
+
+### Logging
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error` |
+| `LOG_FORMAT` | `json` | `json` or `text` |
+
+### Database
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `DATABASE_HOST` | `localhost` | PostgreSQL host |
+| `DATABASE_PORT` | `5432` | PostgreSQL port |
+| `DATABASE_USER` | `postgres` | Database user |
+| `DATABASE_PASS` | none | Database password |
+| `DATABASE_NAME` | `ayaka_db` | Database name |
+| `DATABASE_SSLMODE` | `disable` | PostgreSQL SSL mode |
+| `DATABASE_TIMEZONE` | `UTC` | Time zone of the connection |
+
+### Authentication
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `JWT_ACCESS_SECRET` | none | **Required.** At least 32 characters outside `development` |
+| `JWT_ACCESS_EXPIRED` | `15m` | Access token lifetime |
+| `AUTH_REFRESH_TTL` | `168h` | Refresh token lifetime, renewed on each refresh |
+| `AUTH_REQUIRE_EMAIL_VERIFICATION` | `true` | Require a verified email |
+| `AUTH_MAX_FAILED_LOGINS` | `5` | Failed logins before the account is locked |
+| `AUTH_LOCKOUT_DURATION` | `15m` | How long a locked account stays locked |
+| `AUTH_PASSWORD_RESET_TTL` | `30m` | Lifetime of a password reset link |
+| `AUTH_EMAIL_VERIFICATION_TTL` | `24h` | Lifetime of a verification link |
+| `AUTH_EMAIL_COOLDOWN` | `60s` | Minimum time between two emails of the same kind |
+| `RATE_LIMIT_AUTH_MAX` | `10` | Requests to `/auth` per client IP in one window |
+| `RATE_LIMIT_AUTH_WINDOW` | `1m` | Length of that window |
+
+### Frontend and email
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `FRONTEND_URL` | `http://localhost:3000` | Base URL of the links in emails |
+| `FRONTEND_RESET_PASSWORD_PATH` | `/reset-password` | Password reset page |
+| `FRONTEND_VERIFY_EMAIL_PATH` | `/verify-email` | Email verification page |
+| `EMAIL_DRIVER` | `log` | `log` prints emails (development only), `smtp` sends them |
+| `SMTP_HOST` | `smtp.gmail.com` | SMTP server |
+| `SMTP_PORT` | `587` | SMTP port |
+| `SMTP_USER` | none | SMTP user |
+| `SMTP_PASS` | none | SMTP password |
+| `SMTP_FROM` | none | Sender address |
 
 ## API
 
@@ -229,80 +377,6 @@ go run . tokens prune            # delete expired/revoked/used tokens (schedule 
 ### CORS
 The browser origins in `CORS_ALLOWED_ORIGINS` may call the API with methods `GET, POST, PUT, PATCH, DELETE, OPTIONS` and headers `Authorization, Content-Type, Accept, Accept-Language, X-Request-ID, X-Tenant-ID, Idempotency-Key`; `X-Request-ID` is exposed to the client. `*` is rejected outside development.
 
-## Start a New Project From This Template
-
-```bash
-git clone https://github.com/HanashiroYuriku/ayaka.git shop-api && cd shop-api
-go run ./scripts/rename -module github.com/acme/shop-api -title "Shop" -dry-run   # preview
-go run ./scripts/rename -module github.com/acme/shop-api -title "Shop"
-```
-
-This changes the module path in every import and the project name in the configuration, database and container names, CLI, Docker files, Swagger docs and this README, then checks that the project builds. It works on Windows without `make` (with it: `make rename module=... title="Shop"`).
-
-* `-name` sets the binary, database and container name (default: the last part of the module path).
-* It refuses to run with uncommitted changes, so `git checkout .` undoes it.
-* `.env`, `CHANGELOG.md`, `LICENSE` and the credits below are left alone. Afterwards, change the ASCII banner in `cmd/server.go` and delete `scripts/rename`.
-
-## Getting Started (Local Development)
-
-### 1. Prerequisites
-Go 1.26+, PostgreSQL 14+ and `make` (on Windows: Git Bash/WSL, or `choco install make`).
-
-### 2. Configure
-```bash
-cp .env.sample .env   # then edit the values
-```
-`JWT_ACCESS_SECRET` is **required** and must be at least 32 characters outside `development` (`openssl rand -base64 48`). Durations use Go syntax (`15m`, `168h`). See [config.yaml](config.yaml) for every option.
-
-### 3. Create the schema
-```bash
-createdb ayaka_db       # or create it with your favourite tool
-make migrate-up
-```
-
-### 4. Run
-```bash
-make run    # or: make dev  (hot reload)
-```
-Then open `http://localhost:8000/readyz` and `http://localhost:8000/swagger/index.html`.
-
-> Create the first admin (already verified):
-> `ADMIN_PASSWORD='S3cure!pass' make create-admin email=admin@example.com username=admin`
->
-> With `EMAIL_DRIVER=log` (the default in development) verification and reset emails are printed to the log — copy the link from there.
-
-## Getting Started (Docker Compose)
-
-```bash
-cp .env.sample .env
-docker compose up --build    # or: make up
-```
-Compose waits for PostgreSQL to be healthy, then starts the app with `serve --migrate`, which applies pending migrations before serving traffic.
-
-## Development Workflow
-
-### Adding a feature
-1. **Migration** — `make migrate-create name=create_posts_table`, write the SQL, `make migrate-up`.
-2. **Entity** — `internal/core/entity/` (persistent struct, keep gorm tags in sync with the SQL).
-3. **Port** — repository interface in `internal/core/port/`.
-4. **Use case** — inputs/outputs in `internal/core/model/`, logic in `internal/core/service/`. Return `apperror` values (e.g. `apperror.NotFound("post not found")`).
-5. **Adapter** — repository in `internal/adapter/repository/` (use `conn(ctx, r.db)` so transactions work, and `translate()` for errors).
-6. **Delivery** — DTOs in `internal/delivery/http/dto/`, handler in `internal/delivery/http/` (bind → service → DTO; just `return err`).
-7. **Wire** — add it to `internal/bootstrap/container.go` and a route in `routes.go`.
-8. **Docs & tests** — add swag annotations, run `make swag`, write tests (see [TESTING.md](TESTING.md)).
-
-### Conventions
-* Handlers never log errors — they return them; the global `ErrorHandler` logs 5xx with the cause and renders the response.
-* Log with `logger.FromContext(ctx)` so every line carries `request_id` (and `user_id`).
-* Pass `c.UserContext()` (not `c.Context()`) from handlers into services.
-* Never expose entities directly in responses — map them to DTOs.
-
-### Before pushing
-```bash
-make check   # fmt + lint + test (the same checks CI runs)
-TEST_DATABASE_URL=postgres://postgres:secret@localhost:5432/postgres?sslmode=disable make test-integration
-```
-
 ## Custom Validation Tags
 
 ```go
@@ -343,12 +417,44 @@ If you started from the earlier version of this template:
 | Responses | `errorField` built by parsing strings | `errorField` is a `map[string]string` | No client change (same JSON shape) |
 | Run command | `go run main.go svc` | `go run . serve` (`svc` still works) | — |
 
-## Known Limitations / Next Steps
+## Development
+
+### Adding a feature
+1. **Migration** — `make migrate-create name=create_posts_table`, write the SQL, `make migrate-up`.
+2. **Entity** — `internal/core/entity/` (persistent struct, keep gorm tags in sync with the SQL).
+3. **Port** — repository interface in `internal/core/port/`.
+4. **Use case** — inputs/outputs in `internal/core/model/`, logic in `internal/core/service/`. Return `apperror` values (e.g. `apperror.NotFound("post not found")`).
+5. **Adapter** — repository in `internal/adapter/repository/` (use `conn(ctx, r.db)` so transactions work, and `translate()` for errors).
+6. **Delivery** — DTOs in `internal/delivery/http/dto/`, handler in `internal/delivery/http/` (bind → service → DTO; just `return err`).
+7. **Wire** — add it to `internal/bootstrap/container.go` and a route in `routes.go`.
+8. **Docs & tests** — add swag annotations, run `make swag`, write tests (see [TESTING.md](TESTING.md)).
+
+### Conventions
+* Handlers never log errors — they return them; the global `ErrorHandler` logs 5xx with the cause and renders the response.
+* Log with `logger.FromContext(ctx)` so every line carries `request_id` (and `user_id`).
+* Pass `c.UserContext()` (not `c.Context()`) from handlers into services.
+* Never expose entities directly in responses — map them to DTOs.
+
+### Pre-Push Checklist
+
+Before committing and pushing, run the verification suite locally:
+
+```bash
+make check   # fmt + lint + test (the same checks CI runs)
+TEST_DATABASE_URL=postgres://postgres:secret@localhost:5432/postgres?sslmode=disable make test-integration
+```
+
+## Known Limitations
+
 * Access tokens are stateless: after logout or a password change they remain valid until they expire (`JWT_ACCESS_EXPIRED`, default 15 minutes). Keep them short-lived, or check the session (`sid` claim) against the database in `RequireAuth` if you need instant revocation.
 * Refresh rotation is strict: two concurrent refreshes with the same token count as reuse and revoke the session. Clients should serialize refresh calls.
 * Emails are sent from an in-process background goroutine (waited for on shutdown, not retried). For guaranteed delivery use a job queue / outbox.
 * The rate limiter uses in-memory storage; use a shared store (e.g. Redis) when running multiple instances.
 * Emails are sent in English regardless of `Accept-Language` (only API messages are translated).
+
+## License
+
+[MIT](LICENSE)
 
 ## Credits & Acknowledgements
 
