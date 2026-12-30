@@ -466,5 +466,7 @@ TEST_DATABASE_URL=postgres://postgres:secret@localhost:5432/postgres?sslmode=dis
   Served as a technical consultant and coding assistant, providing architectural insights and collaborative debugging throughout the development journey.
 * **Claude (Anthropic)** - *AI Pair Programmer*
   Reviewed the template and implemented the production-readiness overhaul: transport-agnostic error model, auth module, SQL migrations, structured request logging, security middleware, test suite, and the Docker/CI/Makefile developer workflow.
+* **Yuriku & Agents** - *Personal AI team, powered by Claude*
+  Tokiha (Application Maintainer): checks this README against the shared format, and its entry in the shared project list.
 
   **Disclaimer:** *The names Ayaka used in this architectural blueprint are inspired by characters from Genshin Impact. This project is open-source, purely for personal/educational purposes, and is not affiliated with, endorsed, or sponsored by HoYoverse/Cognosphere.*
