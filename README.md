@@ -7,6 +7,8 @@ Ayaka is a production-ready backend API template written in Go, following Clean 
 > **Versions:** this is **v2** (`main`). The original template is **v1.0.0**, kept on the
 > [`v1`](../../tree/v1) branch with its own README. v2 is not a drop-in upgrade: see
 > [CHANGELOG.md](CHANGELOG.md) and [Upgrading From the Previous Version](#upgrading-from-the-previous-version).
+>
+> **Using an AI agent?** This project includes an [AGENTS.md](AGENTS.md). Many agents read it by themselves. If yours does not, ask it: "Read AGENTS.md, then help me use this template."
 
 ## Technical Specifications
 
@@ -135,6 +137,7 @@ be-ayaka/
 │   ├── middleware/          # Auth, roles, request context/logging, errors, security
 │   └── testingutils/        # Test helpers and mocks
 ├── pkg/                     # Reusable, domain-agnostic packages (hash, logger, validator, ...)
+├── AGENTS.md                # Guide for AI agents (CLAUDE.md points to it)
 ├── config.yaml              # Configuration with ${ENV:default} placeholders
 ├── Makefile                 # Developer workflow (make help)
 └── main.go
@@ -463,5 +466,7 @@ TEST_DATABASE_URL=postgres://postgres:secret@localhost:5432/postgres?sslmode=dis
   Served as a technical consultant and coding assistant, providing architectural insights and collaborative debugging throughout the development journey.
 * **Claude (Anthropic)** - *AI Pair Programmer*
   Reviewed the template and implemented the production-readiness overhaul: transport-agnostic error model, auth module, SQL migrations, structured request logging, security middleware, test suite, and the Docker/CI/Makefile developer workflow.
+* **Yuriku & Agents** - *Personal AI team, powered by Claude*
+  Tokiha (Application Maintainer): checks this README against the shared format, and its entry in the shared project list.
 
   **Disclaimer:** *The names Ayaka used in this architectural blueprint are inspired by characters from Genshin Impact. This project is open-source, purely for personal/educational purposes, and is not affiliated with, endorsed, or sponsored by HoYoverse/Cognosphere.*
