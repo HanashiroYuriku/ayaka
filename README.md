@@ -7,6 +7,8 @@ Ayaka is a production-ready backend API template written in Go, following Clean 
 > **Versions:** this is **v2** (`main`). The original template is **v1.0.0**, kept on the
 > [`v1`](../../tree/v1) branch with its own README. v2 is not a drop-in upgrade: see
 > [CHANGELOG.md](CHANGELOG.md) and [Upgrading From the Previous Version](#upgrading-from-the-previous-version).
+>
+> **Using an AI agent?** This project includes an [AGENTS.md](AGENTS.md). Many agents read it by themselves. If yours does not, ask it: "Read AGENTS.md, then help me use this template."
 
 ## Technical Specifications
 
@@ -135,6 +137,7 @@ be-ayaka/
 │   ├── middleware/          # Auth, roles, request context/logging, errors, security
 │   └── testingutils/        # Test helpers and mocks
 ├── pkg/                     # Reusable, domain-agnostic packages (hash, logger, validator, ...)
+├── AGENTS.md                # Guide for AI agents (CLAUDE.md points to it)
 ├── config.yaml              # Configuration with ${ENV:default} placeholders
 ├── Makefile                 # Developer workflow (make help)
 └── main.go
